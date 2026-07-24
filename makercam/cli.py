@@ -9,17 +9,11 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .io import load_svg
-from .cam import CutParams, GcodeConfig, profile, pocket, follow, drill
+from .cam import CutParams, GcodeConfig
+from .document import Document
 from .postprocess import process
 
-
-_OPS = {
-    "profile": profile,
-    "pocket": pocket,
-    "follow": follow,
-    "drill": drill,
-}
+_OPS = ("profile", "pocket", "follow", "drill")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -42,10 +36,13 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--plunge", type=float, default=10.0, help="plunge rate")
     parser.add_argument("--safety", type=float, default=0.2, help="safety height")
     parser.add_argument("--surface", type=float, default=0.0, help="stock surface Z")
-    parser.add_argument("--unit", choices=["in", "cm"], default="in",
-                         help="output unit (default: in)")
-    parser.add_argument("--precision", type=int, default=4,
-                         help="decimal precision of emitted numbers")
+    parser.add_argument("--unit", choices=["in", "mm"], default="in",
+                         help="document/output unit (default: in)")
+    parser.add_argument("--dpi", type=float, default=96.0,
+                         help="SVG import resolution in px per inch (default: 96)")
+    parser.add_argument("--precision", type=int, default=None,
+                         help="decimal precision of emitted numbers "
+                              "(default: unit-appropriate — 4 for in, 3 for mm)")
     parser.add_argument("--inside", action="store_true",
                          help="profile: cut inside the outline (default: outside)")
     parser.add_argument("--dir", type=int, choices=[1, 2], default=1,
@@ -57,13 +54,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
 
+    doc = Document(unit=args.unit, import_dpi=args.dpi)
     try:
-        paths = load_svg(args.input)
+        doc.load_svg(args.input)
     except OSError as exc:
         print(f"makercam: could not read '{args.input}': {exc}", file=sys.stderr)
         return 1
 
-    if not paths:
+    if not doc.path_ids():
         print(f"makercam: no drawable paths found in '{args.input}'", file=sys.stderr)
         return 1
 
@@ -81,11 +79,17 @@ def main(argv: list[str] | None = None) -> int:
         name=args.op,
     )
 
-    op = _OPS[args.op]
-    cut = op(paths, params)
+    # run the op over all imported paths (the GUI drives per-selection generation)
+    doc.generate(args.op, params, doc.path_ids())
 
-    config = GcodeConfig(unit=args.unit, precision=args.precision)
-    gcode = process([cut], config)
+    if args.precision is not None:
+        # honor an explicit override while keeping unit-appropriate defaults
+        cfg = doc.gcode_config()
+        gcode = process([tp.result for tp in doc.toolpaths if tp.result],
+                        GcodeConfig(unit=cfg.unit, precision=args.precision,
+                                    tolerance=cfg.tolerance))
+    else:
+        gcode = doc.to_gcode()
 
     if gcode is None:
         print("makercam: G-code generation produced no output", file=sys.stderr)

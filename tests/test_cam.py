@@ -196,3 +196,18 @@ def test_drill_square_centroid():
     assert len(cut.dlist) == 1
     assert math.isclose(cut.dlist[0].x, 0.5, abs_tol=1e-9)
     assert math.isclose(cut.dlist[0].y, 0.5, abs_tol=1e-9)
+
+
+def test_rectangle_profile_is_not_over_faceted():
+    """Regression guard: a rectangle profile must not explode into thousands of
+    micro-segments from unbounded pyclipper round-join faceting (arc_tolerance
+    must track the geometry tolerance). See advisor review."""
+    from makercam.geometry import Path, Line, Vec2
+    from makercam.cam import profile, CutParams
+
+    sq = [Line(Vec2(0, 0), Vec2(1, 0)), Line(Vec2(1, 0), Vec2(1, 1)),
+          Line(Vec2(1, 1), Vec2(0, 1)), Line(Vec2(0, 1), Vec2(0, 0))]
+    cut = profile([Path(segments=sq)], CutParams(tooldiameter=0.25, outside=True,
+                                                 name="p"), tolerance=0.001)
+    for loop in cut.rootpath.get_children():
+        assert len(loop.seglist) < 100

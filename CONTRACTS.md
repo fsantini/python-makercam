@@ -15,15 +15,27 @@ and tested; do not change its shapes without updating this file and the tests.
 - **World transform** (local → document): `world(p) = (p.x + docx, p.y - docy)`.
   This is `Path.world()` and is exactly what the post-processor applies.
 
-## 2. Units
+## 2. Units (explicit: inches or millimetres)
 
-- Geometry is in the document unit (`GcodeConfig.unit`, `"in"` or `"cm"`).
-- SVG import normalizes at **72 px/inch** (`Global.importres`).
-- Z/feed cut params (`safetyheight`, `stocksurface`, `targetdepth`, `stepdown`,
-  `feedrate`, `plungerate`) are emitted **verbatim** — the post-processor never
-  converts them, only rounds to `precision` decimals.
-- When `unit == "cm"`, the post-processor multiplies **X/Y and arc I/J by 10**
-  (cm→mm). Z and feed are not scaled. (Faithful to PostProcessor.as.)
+- The document works natively in **one unit**, `"in"` or `"mm"` — never `"cm"`
+  (the AS3 cm model is intentionally dropped). All geometry AND parameters are
+  in that unit; the post-processor emits them **verbatim** (rounded to
+  `precision`) and only picks the header word: `G20` (in) / `G21` (mm). There is
+  **no** cm→mm ×10 scaling anymore.
+- `makercam/units.py` is the single source of truth for unit-relative constants
+  via `UnitProfile`: linearization `tolerance`, G-code `precision`, canvas
+  `grid`, and pyclipper `clipper_scale`. Never hardcode the inch-scale `0.001`
+  tolerance in mm mode — get it from `Document.unit_profile`.
+- **SVG import yields inches** (`px ÷ dpi`); default **dpi = 96** (`load_svg`,
+  CLI `--dpi`, import dialog). A `Document` reconciles imported paths to its
+  active unit on add (`add_svg_paths` → inches→unit). Do the conversion there,
+  not in the importer.
+- **Unit switching** (`Document.set_unit`) rescales all geometry and every
+  toolpath's params (via `units.convert_params`) so physical size is preserved,
+  then regenerates toolpaths. `stepover` is a fraction and is not scaled.
+- These are deliberate product departures from AS3 (72 `importres`, `cm`) — see
+  the fidelity caveats in README. The `"in"` post-processor output is unchanged
+  and still pinned by the golden test.
 
 ## 3. Geometry API (implemented — `makercam.geometry`)
 
@@ -64,6 +76,34 @@ CAM operations return a **`CutResult`**. The post-processor consumes only this.
   winding**. Provide an explicit, unit-tested `orientation → offset-sign` map.
 - Tool offset distance is `tooldiameter/2 (+ roughingclearance)` in document
   units; pyclipper works in scaled integers — pick a scale ≥ `10**precision`.
+- **`ArcTolerance` must be set relative to the scale.** pyclipper's ArcTolerance
+  is in scaled-integer units; its default (0.25 scaled units) facets a single
+  rounded corner into hundreds of micro-segments. Set it to
+  `unit_tolerance * scale` so round-join deviation ≈ the linearization
+  tolerance. Guarded by `test_rectangle_profile_is_not_over_faceted`.
+
+## 5b. Document model (implemented — `makercam.document`)
+
+`Document(unit, import_dpi)` is the shared, GUI-free project model used by both
+the CLI and the GUI. It owns:
+- **paths** with stable integer ids + a `selection: set[int]`
+  (`add_path`/`add_svg_paths`/`load_svg`, `items()`, `select`, `selected_ids`,
+  `remove_path` — which **cascade-deletes** toolpaths left with no target).
+- **toolpaths**: `Toolpath(id, op, params, target_ids, name, visible, result)`.
+  `generate(op, params, ids)`, `generate_for_selection(op, params)`,
+  `update_toolpath(...)`, `delete_toolpath`, `set_visible`, `regenerate`.
+  Ops are always run with `unit_profile.tolerance`.
+- **unit switch** `set_unit`, and **output** `to_gcode()` (visible processed
+  toolpaths only) / `gcode_config()`.
+The GUI should drive all path/toolpath/unit state through a `Document` — do not
+keep a parallel copy of paths or cuts in the widgets.
+
+## 5c. Movement preview (implemented — `makercam.postprocess.simulate`)
+
+`parse_moves(gcode) -> Program` turns emitted G-code back into `Move`s
+(`kind ∈ {rapid, feed, cw, ccw}`, `start`/`end` xyz, arc `center`, `feed`).
+Modal G0/G1/G2/G3, absolute XYZ, arc I/J relative to start. Feed the tool-
+movement animation from this; distinguish `is_travel` (rapid) from cutting.
 
 ## 6. What each agent delivers
 

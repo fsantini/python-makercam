@@ -22,43 +22,47 @@ def _spin(value: float, minimum=-1e6, maximum=1e6, decimals=4, step=0.01) -> QDo
 class CutParamsDialog(QDialog):
     """Edits a CutParams instance; fields relevant to ``op`` are enabled."""
 
-    def __init__(self, op: str, params: CutParams | None = None, parent=None):
+    def __init__(self, op: str, params: CutParams | None = None, unit: str = "in",
+                 parent=None):
         super().__init__(parent)
         self.op = op
+        self.unit = unit
         params = params or CutParams()
-        self.setWindowTitle(f"{op.capitalize()} parameters")
+        self.setWindowTitle(f"{op.capitalize()} parameters ({unit})")
 
         layout = QVBoxLayout(self)
         form = QFormLayout()
         layout.addLayout(form)
 
+        rate_unit = f"{unit}/min"
+
         self.tool = _spin(params.tooldiameter, 0.001, 100, 4, 0.01)
-        form.addRow("Tool diameter", self.tool)
+        form.addRow(f"Tool diameter ({unit})", self.tool)
 
         self.depth = _spin(params.targetdepth, -100, 100, 4, 0.01)
-        form.addRow("Target depth", self.depth)
+        form.addRow(f"Target depth ({unit})", self.depth)
 
         self.stepdown = _spin(params.stepdown, 0.001, 100, 4, 0.01)
-        form.addRow("Stepdown", self.stepdown)
+        form.addRow(f"Stepdown ({unit})", self.stepdown)
 
         self.stepover = _spin(params.stepover, 0.01, 1.0, 2, 0.05)
         form.addRow("Stepover (fraction)", self.stepover)
         self.stepover.setEnabled(op == "pocket")
 
         self.feed = _spin(params.feedrate, 0.1, 100000, 2, 1.0)
-        form.addRow("Feed rate", self.feed)
+        form.addRow(f"Feed rate ({rate_unit})", self.feed)
 
         self.plunge = _spin(params.plungerate, 0.1, 100000, 2, 1.0)
-        form.addRow("Plunge rate", self.plunge)
+        form.addRow(f"Plunge rate ({rate_unit})", self.plunge)
 
         self.safety = _spin(params.safetyheight, -100, 100, 4, 0.01)
-        form.addRow("Safety height", self.safety)
+        form.addRow(f"Safety height ({unit})", self.safety)
 
         self.surface = _spin(params.stocksurface, -100, 100, 4, 0.01)
-        form.addRow("Stock surface", self.surface)
+        form.addRow(f"Stock surface ({unit})", self.surface)
 
         self.roughing = _spin(params.roughingclearance, 0, 100, 4, 0.01)
-        form.addRow("Roughing clearance", self.roughing)
+        form.addRow(f"Roughing clearance ({unit})", self.roughing)
 
         self.outside = QCheckBox("Cut outside")
         self.outside.setChecked(params.outside)
@@ -72,7 +76,7 @@ class CutParamsDialog(QDialog):
 
         self.spacing = _spin(params.spacing, 0, 100, 4, 0.01)
         self.spacing.setEnabled(op == "drill")
-        form.addRow("Drill spacing", self.spacing)
+        form.addRow(f"Drill spacing ({unit})", self.spacing)
 
         self.direction = QComboBox()
         self.direction.addItem("Climb (CCW)", 1)

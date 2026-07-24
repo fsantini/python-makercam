@@ -39,14 +39,14 @@ __all__ = ["load_svg", "parse_svg"]
 _CIRCULAR_RTOL = 1e-6
 
 
-def load_svg(path: str, resolution: float = 72.0) -> list[Path]:
+def load_svg(path: str, resolution: float = 96.0) -> list[Path]:
     """Load an SVG file and return one ``Path`` per subpath/shape."""
     with open(path, "r", encoding="utf-8") as f:
         text = f.read()
     return parse_svg(text, resolution=resolution)
 
 
-def parse_svg(svg_text: str, resolution: float = 72.0) -> list[Path]:
+def parse_svg(svg_text: str, resolution: float = 96.0) -> list[Path]:
     """Parse SVG source and return one ``Path`` per subpath/shape.
 
     ``resolution`` is the px/document-unit scale (``Global.importres`` is

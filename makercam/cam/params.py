@@ -1,14 +1,12 @@
 """Cut parameters and G-code output configuration.
 
-Unit model (faithful to the AS3 original — see CONTRACTS.md):
-  * Geometry (paths, docx/docy, tooldiameter, roughingclearance) is in the
-    document unit selected by :attr:`GcodeConfig.unit` ("in" or "cm").
-  * The Z / feed parameters (safetyheight, stocksurface, targetdepth,
-    stepdown, feedrate, plungerate) are emitted **verbatim** into the G-code.
-  * When unit == "cm", the post-processor multiplies X/Y (and arc I/J) by 10
-    to convert cm -> mm.  Z and feed values are NOT scaled.
-Keep values in whatever unit you want emitted; the post-processor does not
-convert them, it only rounds to :attr:`GcodeConfig.precision` decimals.
+Unit model (see CONTRACTS.md §2 — MakerCAM-Python is unit-explicit):
+  * The document works natively in one unit, ``"in"`` or ``"mm"``.  ALL geometry
+    and parameters are already in that unit; the post-processor emits them
+    **verbatim** (rounded to :attr:`GcodeConfig.precision`) and only picks the
+    header word: ``G20`` for inches, ``G21`` for millimetres.
+  * This intentionally drops the AS3 ``"cm"`` model (which stored cm and
+    multiplied X/Y by 10 at output).  Millimetres are native here — no scaling.
 """
 
 from __future__ import annotations
@@ -20,9 +18,9 @@ from dataclasses import dataclass
 class GcodeConfig:
     """Global output settings (port of the relevant Global.* fields)."""
 
-    unit: str = "in"        # "in" -> G20, "cm" -> G21 (and X/Y*10 -> mm)
-    precision: int = 4      # Global.precision — decimals kept by toFixed
-    tolerance: float = 0.001  # Global.tolerance — linearization deviation
+    unit: str = "in"        # "in" -> G20, "mm" -> G21 (coords verbatim, no scaling)
+    precision: int = 4      # decimals kept by toFixed (see units.UnitProfile)
+    tolerance: float = 0.001  # linearization deviation (see units.UnitProfile)
 
 
 @dataclass

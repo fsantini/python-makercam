@@ -4,7 +4,9 @@ This module reproduces the AS3 output *exactly*, including its quirks, because
 that output is the spec:
 
   * X = p.x + docx ; Y = p.y - docy  (world transform, Y not negated)
-  * unit == "cm": X/Y and arc I/J multiplied by 10 (cm -> mm); Z/feed are not
+  * unit only selects the header word (G20 inch / G21 mm); coordinates are
+    emitted verbatim in the document unit (MakerCAM-Python is mm-native; the
+    AS3 cm->mm x10 hack is intentionally gone)
   * arc I/J are relative to the segment start (center - p1)
   * G2 for clockwise, G3 for counter-clockwise (by signed sweep angle)
   * feed word emitted only when the feed changes
@@ -71,9 +73,6 @@ class PostProcessor:
         self.tools: list[float] = []
         self.currenttool = -1
 
-    @property
-    def _cm(self) -> bool:
-        return self.config.unit == "cm"
 
     def _factor(self) -> int:
         return self.config.precision if self.config.precision >= 1 else 1
@@ -137,9 +136,6 @@ class PostProcessor:
 
             X = seglist[0].p1.x + cut.docx
             Y = seglist[0].p1.y - cut.docy
-            if self._cm:
-                X *= 10
-                Y *= 10
             profile += "G0 X" + fmt(to_fixed(X, factor)) + " Y" + fmt(to_fixed(Y, factor)) + "\r\n"
 
             surface = to_fixed(cut.stocksurface, factor)
@@ -184,9 +180,6 @@ class PostProcessor:
 
                 X = seglist[0].p1.x + cut.docx
                 Y = seglist[0].p1.y - cut.docy
-                if self._cm:
-                    X *= 10
-                    Y *= 10
 
                 depthdiff = loop.pocketdepth - prevloop.pocketdepth
                 if (prevloop is not loop and (depthdiff == -1 or depthdiff == 1)
@@ -238,9 +231,6 @@ class PostProcessor:
 
                 X = seglist[0].p1.x + cut.docx
                 Y = seglist[0].p1.y - cut.docy
-                if self._cm:
-                    X *= 10
-                    Y *= 10
                 follow += "G0 X" + fmt(to_fixed(X, factor)) + " Y" + fmt(to_fixed(Y, factor)) + "\r\n"
 
                 depth -= cut.stepdown
@@ -273,9 +263,6 @@ class PostProcessor:
 
             X = drillpoint.x + cut.docx
             Y = drillpoint.y - cut.docy
-            if self._cm:
-                X *= 10
-                Y *= 10
             drill += "G0 X" + fmt(to_fixed(X, factor)) + " Y" + fmt(to_fixed(Y, factor)) + "\r\n"
 
             while depth > cut.targetdepth:
@@ -315,18 +302,12 @@ class PostProcessor:
 
             X = seg.p2.x + docx
             Y = seg.p2.y - docy
-            if self._cm:
-                X *= 10
-                Y *= 10
             X = to_fixed(X, factor)
             Y = to_fixed(Y, factor)
 
             if isinstance(seg, CircularArc) and seg.length() > self.config.tolerance:
                 I = seg.center.x - seg.p1.x
                 J = seg.center.y - seg.p1.y
-                if self._cm:
-                    I *= 10
-                    J *= 10
                 I = to_fixed(I, factor)
                 J = to_fixed(J, factor)
                 if _is_clockwise(seg):

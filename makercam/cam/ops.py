@@ -72,14 +72,22 @@ def offset_polygon(points: list[Vec2], delta: float,
     (inward offset) — see the module docstring for the verified sign
     convention. Returns a list of resulting contours (each a list of
     :class:`Vec2`, open ring, always CCW-oriented per pyclipper's convention).
+
+    ``arc_tolerance`` is the max deviation of the round-join facets, in geometry
+    units.  It MUST be set relative to ``scale``: pyclipper's ArcTolerance is in
+    scaled-integer units, so leaving it at pyclipper's default (0.25 scaled
+    units = 0.25/scale real units) faceted a single rounded corner into
+    hundreds of micro-segments.  We default it to the linearization tolerance.
     """
     ring = _dedupe_ring(points)
     if len(ring) < 3:
         return []
 
+    if arc_tolerance is None:
+        arc_tolerance = DEFAULT_TOLERANCE
     pco = pyclipper.PyclipperOffset()
-    if arc_tolerance is not None:
-        pco.ArcTolerance = arc_tolerance * scale
+    # ArcTolerance is in scaled units; clamp to >=1 scaled unit to stay valid.
+    pco.ArcTolerance = max(arc_tolerance * scale, 1.0)
     scaled = [(int(round(p.x * scale)), int(round(p.y * scale))) for p in ring]
     pco.AddPath(scaled, join_type, pyclipper.ET_CLOSEDPOLYGON)
     solution = pco.Execute(delta * scale)
@@ -135,7 +143,7 @@ def profile(paths: list[Path], params: CutParams,
         ring = _path_ring(path, tolerance)
         if len(ring) < 3:
             continue
-        for contour in offset_polygon(ring, delta):
+        for contour in offset_polygon(ring, delta, arc_tolerance=tolerance):
             if len(contour) < 3:
                 continue
             loop = _ring_to_loop(contour, want_cw)
@@ -192,7 +200,7 @@ def pocket(paths: list[Path], params: CutParams,
             continue
 
         # first ring: boundary offset inward by tool radius
-        rings = offset_polygon(ring, -r)
+        rings = offset_polygon(ring, -r, arc_tolerance=tolerance)
         depth = 0
         # parent loop for each contour at the current depth, keyed by index
         # into `rings` (list of point-lists); track corresponding Loop objs
@@ -209,7 +217,7 @@ def pocket(paths: list[Path], params: CutParams,
             depth += 1
             nxt: list[tuple[list[Vec2], Loop]] = []
             for contour, parent_loop in current:
-                offsets = offset_polygon(contour, -step)
+                offsets = offset_polygon(contour, -step, arc_tolerance=tolerance)
                 for ocontour in offsets:
                     if len(ocontour) < 3:
                         continue

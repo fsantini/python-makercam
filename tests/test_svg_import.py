@@ -12,7 +12,7 @@ TOL = 0.001
 
 def test_rect_one_inch():
     svg = '<svg xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="72" height="72"/></svg>'
-    paths = parse_svg(svg)
+    paths = parse_svg(svg, resolution=72)
     assert len(paths) == 1
     p = paths[0]
     assert p.closed is True
@@ -31,7 +31,7 @@ def test_rect_one_inch():
 
 def test_triangle_path_endpoints():
     svg = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0,0 L72,0 L72,72 Z"/></svg>'
-    paths = parse_svg(svg)
+    paths = parse_svg(svg, resolution=72)
     assert len(paths) == 1
     p = paths[0]
     assert p.closed is True
@@ -47,7 +47,7 @@ def test_triangle_path_endpoints():
 
 def test_circle_flattens_to_circle():
     svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="36" cy="36" r="36"/></svg>'
-    paths = parse_svg(svg)
+    paths = parse_svg(svg, resolution=72)
     assert len(paths) == 1
     p = paths[0]
 
@@ -66,7 +66,7 @@ def test_circle_flattens_to_circle():
 
 def test_ellipse_uses_bezier_and_preserves_shape():
     svg = '<svg xmlns="http://www.w3.org/2000/svg"><ellipse cx="36" cy="18" rx="36" ry="18"/></svg>'
-    paths = parse_svg(svg)
+    paths = parse_svg(svg, resolution=72)
     assert len(paths) == 1
     p = paths[0]
 
@@ -87,7 +87,7 @@ def test_physical_units_resolve_at_72_ppi():
         '<svg xmlns="http://www.w3.org/2000/svg" width="1in" height="1in" '
         'viewBox="0 0 72 72"><rect width="72" height="72"/></svg>'
     )
-    paths = parse_svg(svg)
+    paths = parse_svg(svg, resolution=72)
     assert len(paths) == 1
     minx, miny, maxx, maxy = paths[0].bounds(TOL)
     assert (maxx - minx) == pytest.approx(1.0, abs=TOL)
@@ -96,7 +96,7 @@ def test_physical_units_resolve_at_72_ppi():
 
 def test_cubic_bezier_segment():
     svg = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0,0 C10,0 10,72 72,72"/></svg>'
-    paths = parse_svg(svg)
+    paths = parse_svg(svg, resolution=72)
     assert len(paths) == 1
     p = paths[0]
     assert len(p.segments) == 1
