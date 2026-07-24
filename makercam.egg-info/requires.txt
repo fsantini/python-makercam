@@ -1,0 +1,9 @@
+svgelements>=1.9
+pyclipper>=1.3
+shapely>=2.0
+
+[dev]
+pytest>=7.0
+
+[gui]
+PySide6>=6.5
