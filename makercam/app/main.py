@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from ..document import Document
 from ..cam.params import CutParams
+from ..units import convert_params, conversion_factor
 from ..postprocess.simulate import parse_moves
 from .canvas import MakerCamCanvas
 from .params_dialog import CutParamsDialog
@@ -200,13 +201,29 @@ class MainWindow(QMainWindow):
         self.refresh_canvas()
         self.canvas.fit_view()
 
+    def _default_params(self, op_name: str) -> CutParams:
+        """Dialog defaults for a new toolpath, in the document's current unit.
+
+        Remembered per-op params are already kept in the active unit (converted
+        on unit switch); the first-time fallback (`CutParams()` is inch-scale)
+        is converted so a fresh toolpath in mm mode starts with mm-sized values
+        (e.g. a 3.175 mm tool, not 0.125 mm).
+        """
+        remembered = self._last_params.get(op_name)
+        if remembered is not None:
+            return remembered
+        base = CutParams()
+        if self.doc.unit != "in":
+            base = convert_params(base, conversion_factor("in", self.doc.unit))
+        return base
+
     def generate(self) -> None:
         if not self.doc.path_ids():
             QMessageBox.warning(self, "Generate", "Open an SVG file first.")
             return
 
         op_name = self.op_combo.currentText()
-        default_params = self._last_params.get(op_name, CutParams())
+        default_params = self._default_params(op_name)
         dialog = CutParamsDialog(op_name, default_params, unit=self.doc.unit, parent=self)
         if dialog.exec() != CutParamsDialog.Accepted:
             return
@@ -245,7 +262,13 @@ class MainWindow(QMainWindow):
     def set_unit(self, new_unit: str) -> None:
         if new_unit == self.doc.unit:
             return
-        self.doc.set_unit(new_unit)
+        old_unit = self.doc.unit
+        self.doc.set_unit(new_unit)  # converts geometry + existing toolpaths
+        # also convert the remembered per-op dialog defaults so the next
+        # "Generate" starts from unit-appropriate values (tool size, depths, ...)
+        factor = conversion_factor(old_unit, new_unit)
+        self._last_params = {op: convert_params(p, factor)
+                             for op, p in self._last_params.items()}
         self._refresh_grid()
         self.refresh_canvas()
         self._update_unit_label()

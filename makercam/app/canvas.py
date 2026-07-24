@@ -123,10 +123,15 @@ class MakerCamCanvas(QGraphicsView):
         # The one and only Y flip in the whole app (CONTRACTS §1).
         self.setTransform(QTransform(1, 0, 0, -1, 0, 0))
 
+        # Left button drives rubber-band selection; middle button pans
+        # (implemented below, since Qt's built-in pan modes use the left button).
         self.setDragMode(QGraphicsView.RubberBandDrag)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.AnchorUnderMouse)
         self.setBackgroundBrush(QColor(250, 250, 250))
+
+        self._panning = False
+        self._pan_last = None
 
         self._grid_step = 1.0
         self._grid_items = []
@@ -332,6 +337,38 @@ class MakerCamCanvas(QGraphicsView):
     def wheelEvent(self, event) -> None:  # noqa: N802 (Qt override)
         factor = 1.25 if event.angleDelta().y() > 0 else 0.8
         self.scale(factor, factor)
+
+    # -- middle-button panning ---------------------------------------------
+    def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        if event.button() == Qt.MiddleButton:
+            self._panning = True
+            self._pan_last = event.position()
+            self.setCursor(Qt.ClosedHandCursor)
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        if self._panning and self._pan_last is not None:
+            delta = event.position() - self._pan_last
+            self._pan_last = event.position()
+            # scroll in view space so panning is unaffected by the Y-flip
+            h = self.horizontalScrollBar()
+            v = self.verticalScrollBar()
+            h.setValue(h.value() - int(delta.x()))
+            v.setValue(v.value() - int(delta.y()))
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        if event.button() == Qt.MiddleButton and self._panning:
+            self._panning = False
+            self._pan_last = None
+            self.unsetCursor()
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
 
     def fit_view(self) -> None:
         rect = self._scene.itemsBoundingRect()

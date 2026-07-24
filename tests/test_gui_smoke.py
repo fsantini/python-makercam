@@ -156,3 +156,50 @@ def test_unit_switch_updates_document_and_rerenders(qapp_guard):
     # re-render must not raise and must keep items in sync
     assert len(window.canvas._source_items) == len(window.doc.items())
     assert window.unit_label.text() == "Unit: mm"
+
+
+def test_dialog_defaults_adapt_to_unit_change(qapp_guard):
+    import pytest
+    from makercam.app.main import MainWindow
+    from makercam.cam.params import CutParams
+
+    w = MainWindow()
+
+    # first-time default in inches
+    assert w._default_params("profile").tooldiameter == pytest.approx(0.125)
+
+    # remember a used value, then switch units: it must scale (0.125 in -> 3.175 mm)
+    w._last_params["profile"] = CutParams(tooldiameter=0.125, targetdepth=-0.1, name="profile")
+    w.set_unit("mm")
+    assert w.doc.unit == "mm"
+    assert w._default_params("profile").tooldiameter == pytest.approx(0.125 * 25.4)
+    assert w._default_params("profile").targetdepth == pytest.approx(-0.1 * 25.4)
+
+    # a first-time default for an op with no memory is now mm-scaled, not tiny
+    assert w._default_params("pocket").tooldiameter == pytest.approx(0.125 * 25.4)
+
+
+def test_middle_button_pans_the_view(qapp_guard):
+    from PySide6.QtCore import QPointF, QEvent, Qt
+    from PySide6.QtGui import QMouseEvent
+    from makercam.app.canvas import MakerCamCanvas
+
+    canvas = MakerCamCanvas()
+    canvas.resize(400, 300)
+    # give the scene content larger than the viewport so scrollbars have range
+    canvas._scene.setSceneRect(-1000, -1000, 2000, 2000)
+    canvas.centerOn(0, 0)
+    h0 = canvas.horizontalScrollBar().value()
+    v0 = canvas.verticalScrollBar().value()
+
+    def evt(kind, pos, button):
+        return QMouseEvent(kind, QPointF(*pos), button, button, Qt.NoModifier)
+
+    canvas.mousePressEvent(evt(QEvent.MouseButtonPress, (200, 150), Qt.MiddleButton))
+    assert canvas._panning is True
+    canvas.mouseMoveEvent(evt(QEvent.MouseMove, (160, 120), Qt.MiddleButton))
+    canvas.mouseReleaseEvent(evt(QEvent.MouseButtonRelease, (160, 120), Qt.MiddleButton))
+    assert canvas._panning is False
+    # dragging left/up moved the scroll position (grab-and-drag pan)
+    assert (canvas.horizontalScrollBar().value(),
+            canvas.verticalScrollBar().value()) != (h0, v0)
