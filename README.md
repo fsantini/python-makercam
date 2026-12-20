@@ -43,6 +43,10 @@ claim covers the inch G-code path (still pinned by the golden test):
 - **SVG import defaults to 96 dpi** (modern CSS default), vs the AS3 `72`
   (`importres`). Configurable per import.
 
+## Documentation
+
+See the **[user manual](MANUAL.md)** for how to use the application.
+
 ## Develop
 
 ```bash

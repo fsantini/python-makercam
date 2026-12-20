@@ -142,6 +142,8 @@ QMenu::icon {{ padding-left: 8px; }}
 QToolBar {{ background: {t.window}; border: none; padding: 4px; spacing: 2px; }}
 QToolBar::separator {{ background: {t.border}; width: 1px; height: 1px; margin: 6px 6px; }}
 QToolBar#toolPalette {{ background: {t.panel}; border-right: 1px solid {t.border}; padding: 8px 6px; spacing: 4px; }}
+QFrame#barSeparatorH {{ background: {t.border}; margin: 2px 4px; border: none; }}
+QFrame#barSeparatorV {{ background: {t.border}; margin: 4px 2px; border: none; }}
 QToolButton {{ background: transparent; border: 1px solid transparent; border-radius: 7px; padding: 5px; }}
 QToolButton:hover {{ background: {t.surface_alt}; }}
 QToolButton:pressed {{ background: {t.border}; }}

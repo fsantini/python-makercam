@@ -15,7 +15,7 @@ from PySide6.QtCore import QSettings, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QDialog, QFileDialog, QLabel, QMainWindow, QMenu,
-    QMessageBox, QSizePolicy, QToolBar, QToolButton, QWidget,
+    QFrame, QMessageBox, QScrollArea, QSizePolicy, QToolBar, QToolButton, QWidget,
 )
 
 from ..cam.params import CutParams
@@ -38,6 +38,7 @@ from .simulation import Simulation
 from .simulation_panel import SimulationPanel
 from .tool_library import ToolLibraryDialog
 from .toolpath_panel import ToolpathPanel
+from .wrapbar import WrapToolBar
 
 MAX_RECENT = 8
 FILE_FILTER = "MakerCAM projects and SVG (*.svg);;All files (*)"
@@ -84,6 +85,8 @@ class MainWindow(QMainWindow):
         self.addDockWidget(Qt.RightDockWidgetArea, self.toolpath_panel)
         self.addDockWidget(Qt.RightDockWidgetArea, self.properties_panel)
         self.addDockWidget(Qt.BottomDockWidgetArea, self.simulation_panel)
+        for dock in (self.toolpath_panel, self.properties_panel):
+            self._make_scrollable(dock)
         self.simulation_panel.hide()
 
         self._build_actions()
@@ -179,8 +182,11 @@ class MainWindow(QMainWindow):
         A("batch", "Batch edit selected…", "batch", None, self.batch_dialog)
         A("tool_library", "Tool library…", "tools", None, self.edit_tool_library)
         # nesting
-        A("nest_boundary", "Set material boundary", "boundary", None, self.set_nest_boundary)
-        A("nest_start", "Start nesting…", "nest", None, self.start_nesting)
+        A("nest_boundary", "Set material boundary", "boundary", None, self.set_nest_boundary,
+          tip="Use the selected closed path as the sheet of material to nest parts into")
+        A("nest_start", "Start nesting…", "nest", None, self.start_nesting,
+          tip="Auto-arrange the parts (toolpaths and their paths) inside the material "
+              "boundary to save stock — set the boundary first")
         # view
         A("zoom_in", "Zoom in", "zoom_in", ["+", "="], lambda: self.canvas.zoom_in())
         A("zoom_out", "Zoom out", "zoom_out", "-", lambda: self.canvas.zoom_out())
@@ -255,6 +261,7 @@ class MainWindow(QMainWindow):
 
     def _text_button(self, action: QAction, primary: bool = False) -> QToolButton:
         b = QToolButton()
+        b.setAutoRaise(True)
         b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         if not primary:
             b.setDefaultAction(action)
@@ -275,33 +282,48 @@ class MainWindow(QMainWindow):
         name = self._icon_names.get(action, "export") if hasattr(self, "_icon_names") else "export"
         b.setIcon(QIcon(icons.pixmap(name, theme.current().on_accent, 20)))
 
+    @staticmethod
+    def _make_scrollable(dock) -> None:
+        """Let a dock shrink below its content size (it scrolls instead), so a
+        small window isn't forced taller by the stacked side panels."""
+        inner = dock.widget()
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.NoFrame)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        area.setWidget(inner)
+        area.setMinimumHeight(60)
+        dock.setWidget(area)
+
     def _build_toolbars(self) -> None:
+        """Tool palette (left) and command bar (top).
+
+        Both are :class:`WrapToolBar`s: when the window is too small their
+        buttons wrap onto extra columns/rows instead of disappearing.
+        """
         a = self.actions
         # tool palette (left)
-        pal = QToolBar("Tools", self)
+        pal = WrapToolBar("Tools", self, orientation=Qt.Vertical)
         pal.setObjectName("toolPalette")
-        pal.setOrientation(Qt.Vertical)
-        pal.setMovable(False)
         pal.setIconSize(QSize(22, 22))
         for name, *_ in TOOLS:
-            pal.addAction(a[f"tool_{name}"])
-        pal.addSeparator()
+            pal.add_action(a[f"tool_{name}"])
+        pal.add_separator()
         for k in ("zoom_in", "zoom_out", "fit"):
-            pal.addAction(a[k])
+            pal.add_action(a[k])
         self.addToolBar(Qt.LeftToolBarArea, pal)
         self.tool_palette = pal
 
         # command bar (top)
-        bar = QToolBar("Commands", self)
+        bar = WrapToolBar("Commands", self, orientation=Qt.Horizontal)
         bar.setObjectName("commandBar")
-        bar.setMovable(False)
         bar.setIconSize(QSize(20, 20))
         for k in ("new", "open", "save"):
-            bar.addAction(a[k])
-        bar.addSeparator()
-        bar.addAction(a["undo"])
-        bar.addAction(a["redo"])
-        bar.addSeparator()
+            bar.add_action(a[k])
+        bar.add_separator()
+        bar.add_action(a["undo"])
+        bar.add_action(a["redo"])
+        bar.add_separator()
         ins = QToolButton()
         ins.setText("Insert")
         ins.setIcon(icons.icon("rect"))
@@ -309,21 +331,26 @@ class MainWindow(QMainWindow):
         ins.setMenu(self.insert_menu)
         ins.setPopupMode(QToolButton.InstantPopup)
         ins.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        ins.setAutoRaise(True)
         self._insert_button = ins
-        bar.addWidget(ins)
-        bar.addSeparator()
+        bar.add_widget(ins)
+        bar.add_separator()
         for op in OPS:
-            bar.addWidget(self._text_button(a[op]))
-        bar.addSeparator()
-        bar.addWidget(self._text_button(a["add_tabs"]))
-        bar.addWidget(self._text_button(a["nest_start"]))
-        bar.addAction(a["tool_library"])
-        bar.addSeparator()
-        bar.addWidget(self._text_button(a["export_gcode"], primary=True))
-        bar.addWidget(self._text_button(a["simulate"]))
-        spacer = QWidget()
-        spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        bar.addWidget(spacer)
+            bar.add_widget(self._text_button(a[op]))
+        bar.add_separator()
+        bar.add_widget(self._text_button(a["add_tabs"]))
+        nest = self._text_button(a["nest_start"])
+        nest_menu = QMenu(nest)
+        nest_menu.addAction(a["nest_boundary"])
+        nest_menu.addAction(a["nest_start"])
+        nest.setMenu(nest_menu)
+        nest.setPopupMode(QToolButton.MenuButtonPopup)
+        bar.add_widget(nest)
+        bar.add_action(a["tool_library"])
+        bar.add_separator()
+        bar.add_widget(self._text_button(a["export_gcode"], primary=True))
+        bar.add_widget(self._text_button(a["simulate"]))
+        bar.add_stretch()   # view toggles sit at the right end when they fit
         # unit segmented toggle
         self.unit_buttons: dict[str, QToolButton] = {}
         grp = QButtonGroup(self)
@@ -332,14 +359,15 @@ class MainWindow(QMainWindow):
             b = QToolButton()
             b.setText(u)
             b.setCheckable(True)
+            b.setAutoRaise(True)
             b.setToolTip(f"Work in {'inches' if u == 'in' else 'millimetres'}")
             b.clicked.connect(lambda _c=False, u=u: self.set_unit(u))
             grp.addButton(b)
-            bar.addWidget(b)
+            bar.add_widget(b)
             self.unit_buttons[u] = b
         self._unit_group = grp
         for k in ("snap", "show_cut_width", "theme"):
-            bar.addAction(a[k])
+            bar.add_action(a[k])
         self.addToolBar(Qt.TopToolBarArea, bar)
         self.command_bar = bar
 
@@ -1020,7 +1048,14 @@ class MainWindow(QMainWindow):
         try:
             boundary_ring(self.doc)
         except ValueError as exc:
-            self._error(str(exc), "Nesting")
+            msg = str(exc)
+            if self.doc.nest_boundary_id is None:
+                msg += ("\n\nNesting arranges your parts inside a sheet of material. "
+                        "Draw or import the sheet outline, select it, and choose "
+                        "Nesting → Set material boundary (also in the Start nesting "
+                        "button's drop-down). Then create toolpaths for the parts and "
+                        "start nesting.")
+            self._error(msg, "Nesting")
             return None
         if options is None:
             dlg = NestDialog(self.doc.unit, self)

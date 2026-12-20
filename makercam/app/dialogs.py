@@ -143,7 +143,8 @@ class PreferencesDialog(FormDialog):
         super().__init__("Preferences", parent)
         p, unit = doc.prefs, doc.unit
         self.dpi = self.row("SVG import resolution", number_spin(p.import_dpi, 1, 2400, 2, " px/in"))
-        self.hint("Common values — Illustrator: 72, Inkscape: 90/96")
+        self.hint("Inkscape 0.92+ and web/CSS: 96 (default)\n"
+                  "Illustrator: 72  ·  Inkscape 0.91 and older: 90")
         self.snap_local = self.row("", QCheckBox("Snap to local points"))
         self.snap_local.setChecked(p.snap_local)
         self.snap_grid = self.row("", QCheckBox("Snap to grid"))
