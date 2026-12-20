@@ -11,8 +11,12 @@ path-offset code with **pyclipper / shapely**.
 
 ## Status
 
-Milestone 1 complete: SVG import → CAM → G-code + viewer + CLI.
-Milestone 2 in progress: per-path toolpaths, in/mm units, toolpath management,
+Milestone 3 complete: feature parity with the Flash original (drawing tools,
+shape insertion, edit/transform/undo, islands, tabs, G2/G3 arc fitting,
+MakerCAM-SVG project save/load, nesting, preferences, background image) plus a
+modern dark/light UI and a local tool library.
+Milestone 1: SVG import → CAM → G-code + viewer + CLI.
+Milestone 2: per-path toolpaths, in/mm units, toolpath management,
 cut + tool-movement preview.
 
 Implemented and tested:
@@ -43,12 +47,39 @@ claim covers the inch G-code path (still pinned by the golden test):
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev,gui]"
+pip install -e ".[dev]"     # PySide6 is a regular dependency
 pytest
 ```
 
-## Use (once CAM + CLI land)
+## CLI
 
 ```bash
-makercam design.svg -o design.gcode
+makercam design.svg --op profile -o design.gcode   # plain SVG, one operation
+makercam project.svg -o project.gcode              # saved MakerCAM project: its toolpaths
+makercam project.svg --list                        # list a project's toolpaths
 ```
+
+## GUI (`makercam-gui` / `python -m makercam.app [file.svg]`)
+
+PySide6 main window with a dark/light theme: tool palette (Select V, Node A, Pen P,
+Sketch S, Pan H, Tabs T; zoom +/-/0), command bar (New/Open/Save, Undo/Redo, Insert
+shapes, Profile/Pocket/Follow/Drill, Tabs, Nest, Tool library, **Export G-code**
+Ctrl+E, Simulate, in/mm toggle, snap, cut width, theme) and docks for Toolpaths
+(multi-select, eye toggle, edit/duplicate/reorder/delete), Properties (X/Y/W/H of the
+selection, or document info + quick preferences) and Simulation.
+Menus cover all AS3 items (File/Edit/Insert/CAM/Nesting/View), plus Import SVG,
+Open Recent, Save As (project SVG), export selection as SVG, background image.
+CAM dialogs show only each operation's AS3 fields with AS3 defaults per unit.
+
+**Tool library** (new): CAM → Tool library… edits a JSON library
+(`~/.config/makercam/tools.json`, override with `$MAKERCAM_TOOLS`). Every CAM dialog has a
+*Tool* combo that fills diameter, feed, plunge, stepover, stepdown and safety height;
+values remain editable per toolpath ("• modified"), and "Save as new tool…" adds the
+current values to the library.
+
+## License
+
+LGPL-3.0-only, the same license as [PartKAM](https://github.com/Jack000/PartKAM)
+by Jack Qiao, from which MakerCAM and this port are derived. See
+[LICENSE](LICENSE) (LGPL v3), [COPYING](COPYING) (GPL v3, incorporated by the
+LGPL) and [NOTICE](NOTICE) for attribution.

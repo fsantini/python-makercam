@@ -25,6 +25,8 @@ a single loop (``closed`` is a single bool per object).
 
 from __future__ import annotations
 
+import math
+
 import io as _io
 
 import svgelements as se
@@ -148,10 +150,23 @@ def _add_arc(path: Path, seg, resolution: float) -> None:
         p2 = _to_vec(seg.end, resolution)
         center = _to_vec(seg.center, resolution)
         radius = (abs(rx) + abs(ry)) / 2.0 / resolution
-        sweep = get_angle(Vec2(p1.x - center.x, p1.y - center.y),
-                           Vec2(p2.x - center.x, p2.y - center.y))
+        # A CircularArc derives its sweep the short way round (get_angle), so
+        # it cannot represent >= 180 deg.  Use svgelements' signed sweep
+        # (Y-down -> negate for our Y-up frame) and split into < 180 deg pieces.
+        sweep = -float(seg.sweep) if getattr(seg, "sweep", None) is not None else get_angle(
+            Vec2(p1.x - center.x, p1.y - center.y), Vec2(p2.x - center.x, p2.y - center.y))
+        n = max(1, int(math.ceil(abs(sweep) / (math.pi * 0.5) - 1e-9)))
+        a0 = math.atan2(p1.y - center.y, p1.x - center.x)
         signed_radius = radius if sweep >= 0 else -radius
-        path.add_segment(CircularArc(p1, p2, center, signed_radius))
+        prev = p1
+        for i in range(1, n + 1):
+            if i == n:
+                nxt = p2
+            else:
+                a = a0 + sweep * i / n
+                nxt = Vec2(center.x + radius * math.cos(a), center.y + radius * math.sin(a))
+            path.add_segment(CircularArc(prev, nxt, center.clone(), signed_radius))
+            prev = nxt
         return
 
     # Elliptical (rx != ry): subdivide into cubic beziers via svgelements'

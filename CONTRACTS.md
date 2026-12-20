@@ -105,6 +105,43 @@ keep a parallel copy of paths or cuts in the widgets.
 Modal G0/G1/G2/G3, absolute XYZ, arc I/J relative to start. Feed the tool-
 movement animation from this; distinguish `is_travel` (rapid) from cutting.
 
+
+## 5d. Editing core, undo, tabs, preferences (implemented — milestone 3)
+
+- **Affine transforms** (`geometry.transform`): `Affine(a,b,c,d,e,f)` acts on
+  **world** Y-up coords (`translation`, `scaling(sx,sy,origin)`,
+  `rotation(deg CCW, origin)`, `skew(sx,sy,origin)`, `mirror`, `.then()`).
+  `transform_path(path, m)` bakes `docx/docy` into the points (both reset to
+  0); arcs stay `CircularArc` under similarity maps (mirror flips the radius
+  sign), become cubics otherwise. `translate_path` is the cheap docx/docy move.
+- **Structural edits** (`geometry.edit`): `separate`, `reverse_path`, `is_closed`.
+- **Document mutations** each take `record=True` and push ONE undo snapshot
+  (`checkpoint(label)`); interactive drags call `checkpoint()` once at
+  drag-start, then mutate with `record=False, regenerate=False`, then call
+  `paths_changed(ids)` on release. `undo()/redo()/can_undo()/undo_label()`.
+  CutResults are shared (immutable) between snapshots — never mutate a
+  result in place except via `_apply_tabs`.
+- Editing API: `add_paths`, `replace_path`, `move_paths`, `transform_paths`,
+  `scale/rotate/skew/mirror/zero/delete/separate/reverse_selected`,
+  `copy_selected/cut_selected/paste(at=|offset=)/duplicate_selected`,
+  `bounds(ids)`, `set_nest_boundary`.
+- Toolpaths: `generate(op, params, ids)` (splits per boundary when
+  `prefs.separate_toolpaths`, via `cam.grouping.group_paths`), `regenerate`
+  (runs `cam.arcfit.fit_arcs` when `prefs.arc_fitting`, then re-attaches
+  tabs), `regenerate_all(only_active)`, `batch_update(tps, **fields)`,
+  `move_toolpath`, `Toolpath.active` (list selection), `to_gcode(toolpaths)`.
+- **Tabs** live on the toolpath as specs: `Toolpath.tabs: {loop_index:
+  [TabSpec(location, width, height)]}` where `loop_index` indexes
+  `result.rootpath.get_children()` and `location` is arc length from the
+  loop start. `_apply_tabs` turns them into `cam.loops.Tab`s on the loops;
+  `postprocess.gcode._process_tabs` splits segments at tab boundaries.
+  API: `add_tabs(tps, spacing, width, height)`, `set_tabs(tp, idx, specs)`,
+  `clear_tabs(tps)`.
+- **Preferences** (`Document.prefs`): `import_dpi`, `tolerance`/`precision`
+  (None = unit default; read the effective values via `doc.tolerance` /
+  `doc.precision`), `snap_to_grid`, `snap_local`, `separate_toolpaths`,
+  `nest_bitmap_size`, `arc_fitting`.
+
 ## 6. What each agent delivers
 
 - **SVG import** (`makercam.io.svg_import`): `load_svg(path) -> list[Path]`,
@@ -115,6 +152,52 @@ movement animation from this; distinguish `is_travel` (rapid) from cutting.
 - **GUI/CLI** (`makercam.app`, `makercam.cli`): PySide6 `QGraphicsView` canvas
   (Y flip here only), tool palette, CAM parameter dialog, G-code export; and a
   headless `makercam in.svg -o out.gcode` CLI.
+
+
+## 5e. Tool library (implemented — `makercam.toolbase`)
+
+- `Tool(name, diameter, unit, feedrate, plungerate, stepover, stepdown,
+  safetyheight, kind, flutes, notes, id)`; each tool keeps its own unit.
+- `ToolLibrary.load()/save()` — JSON at `$MAKERCAM_TOOLS` or
+  `~/.config/makercam/tools.json`; a missing file yields starter tools, a
+  corrupt one raises `ValueError` (never silently overwritten).
+- `apply_tool(params, tool, doc_unit)` **copies** the tool's values into the
+  toolpath's CutParams (sets `CutParams.tool_id`). Values are per-toolpath
+  afterwards; editing a toolpath never modifies the library.
+
+## 6b. GUI architecture (milestone 3)
+
+- `app/theme.py` — the single source of colors (`current()` → `Theme`, chrome
+  *and* canvas colors; `qcolor()` parses `#rrggbbaa`). `apply(app, "dark"|"light")`.
+  Never hardcode colors in widgets/canvas; read them from `theme.current()`
+  and re-read in `apply_theme()` when the theme switches.
+- `app/icons.py` — `icon(name)` themed QIcons (see `icons.names()`).
+- **Canvas** (`app/canvas.py`, `MakerCamCanvas(QGraphicsView)`) holds a
+  reference to the `Document`, renders it, and performs interactive edits
+  **through the Document API** (checkpoint at gesture start, `record=False`
+  while dragging, `paths_changed` on release). It never keeps its own copy of
+  geometry. Public interface (the main window codes against exactly this):
+  - Signals: `selectionChanged()` (doc.selection changed by the user),
+    `documentEdited(str label)` (canvas mutated the doc), `cursorMoved(float x,
+    float y)` (world), `zoomChanged(float px_per_unit)`, `toolChanged(str)`,
+    `statusMessage(str)`.
+  - `set_document(doc)`, `refresh()` (full re-render: paths, toolpaths,
+    selection, nest boundary), `refresh_toolpaths()`, `refresh_selection()`.
+  - Tools: `set_tool(name)` / `tool` with names `"select"`, `"node"`, `"pen"`,
+    `"sketch"`, `"pan"`, `"tab"`; Space-drag and middle-drag pan in any tool;
+    wheel zooms at the cursor.
+  - View: `zoom_in()`, `zoom_out()`, `fit_view()`, `zoom()` (px per unit),
+    `set_show_cut_width(bool)`, `set_show_toolpaths(bool)`,
+    `set_grid_visible(bool)`, `set_highlighted_toolpath(tid | None)`,
+    `mouse_world_pos() -> (x, y)`, `apply_theme()`.
+  - Background tracing image: `set_background_image(filename | None,
+    px_per_unit, opacity, origin=(0, 0))`, `background_image()` → dict | None.
+  - Simulation overlay: `set_tool_marker(x, y, cutting)`,
+    `set_sim_trail(segments)`, `clear_simulation()`.
+- **Main window** (`app/main.py`) owns the `Document`, menus/toolbars/docks/
+  dialogs and file handling; after any doc change it calls
+  `canvas.refresh()` (or the narrower refresh) and updates panels, title
+  (`*` when `doc.modified`) and undo/redo action state.
 
 ## 7. Validation
 

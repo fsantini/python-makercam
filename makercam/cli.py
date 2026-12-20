@@ -10,7 +10,6 @@ import argparse
 import sys
 
 from .cam import CutParams, GcodeConfig
-from .document import Document
 from .postprocess import process
 
 _OPS = ("profile", "pocket", "follow", "drill")
@@ -23,8 +22,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("input", help="input SVG file")
     parser.add_argument("-o", "--output", help="output G-code file (default: stdout)")
-    parser.add_argument("--op", choices=list(_OPS), default="profile",
-                         help="CAM operation to run (default: profile)")
+    parser.add_argument("--op", choices=list(_OPS), default=None,
+                         help="CAM operation to run over all paths (default: profile). "
+                              "Omit for a MakerCAM project file to emit its saved toolpaths")
+    parser.add_argument("--list", action="store_true",
+                         help="list the toolpaths stored in a project file and exit")
     parser.add_argument("--tool", type=float, default=0.125,
                          help="tool diameter (document units)")
     parser.add_argument("--depth", type=float, default=-0.1,
@@ -36,8 +38,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--plunge", type=float, default=10.0, help="plunge rate")
     parser.add_argument("--safety", type=float, default=0.2, help="safety height")
     parser.add_argument("--surface", type=float, default=0.0, help="stock surface Z")
-    parser.add_argument("--unit", choices=["in", "mm"], default="in",
-                         help="document/output unit (default: in)")
+    parser.add_argument("--unit", choices=["in", "mm"], default=None,
+                         help="document/output unit (default: in; a project keeps its own)")
     parser.add_argument("--dpi", type=float, default=96.0,
                          help="SVG import resolution in px per inch (default: 96)")
     parser.add_argument("--precision", type=int, default=None,
@@ -54,16 +56,34 @@ def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
 
-    doc = Document(unit=args.unit, import_dpi=args.dpi)
+    from .io.project import load_project
+
     try:
-        doc.load_svg(args.input)
+        doc = load_project(args.input, unit=args.unit, import_dpi=args.dpi)
     except OSError as exc:
         print(f"makercam: could not read '{args.input}': {exc}", file=sys.stderr)
         return 1
+    except Exception as exc:  # malformed XML etc.
+        print(f"makercam: could not parse '{args.input}': {exc}", file=sys.stderr)
+        return 1
+
+    if args.list:
+        if not doc.toolpaths:
+            print("(no toolpaths)")
+        for n, tp in enumerate(doc.toolpaths, 1):
+            print(f"{n}\t{tp.op}\t{tp.name}\t{len(tp.target_ids)} path(s)\t"
+                  f"{'visible' if tp.visible else 'hidden'}\t"
+                  f"depth {tp.params.targetdepth:g} {doc.unit}")
+        return 0
 
     if not doc.path_ids():
         print(f"makercam: no drawable paths found in '{args.input}'", file=sys.stderr)
         return 1
+
+    use_saved = args.op is None and bool(doc.toolpaths)
+    if args.unit and doc.unit != args.unit:
+        doc.set_unit(args.unit)
+    op = args.op or "profile"
 
     params = CutParams(
         safetyheight=args.safety,
@@ -76,11 +96,13 @@ def main(argv: list[str] | None = None) -> int:
         tooldiameter=args.tool,
         outside=not args.inside,
         dir=args.dir,
-        name=args.op,
+        name=op,
     )
 
     # run the op over all imported paths (the GUI drives per-selection generation)
-    doc.generate(args.op, params, doc.path_ids())
+    if not use_saved:
+        doc.toolpaths.clear()   # a stored project's cuts are replaced by the explicit CLI op
+        doc.generate(op, params, doc.path_ids())
 
     if args.precision is not None:
         # honor an explicit override while keeping unit-appropriate defaults

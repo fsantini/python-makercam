@@ -1,0 +1,14 @@
+# virtual environments
+venv/
+.venv/
+# Python build / cache artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+# editors / OS
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,31 @@
+MakerCAM (Python)
+=================
+
+This program is a Python port of MakerCAM, which is derived from PartKAM:
+
+  PartKAM — a browser-based 2.5D CAM program
+  Copyright (C) Jack Qiao (Jack000), circa 2010
+  https://github.com/Jack000/PartKAM
+  Licensed under the GNU Lesser General Public License, version 3.
+
+MakerCAM (https://github.com/shapeoko/makercam) is the PartKAM ActionScript 3
+code base with later community contributions. The ActionScript sources in the
+parent directory of this folder are the reference implementation this port
+follows; the geometry, CAM and G-code logic here are translations of them.
+
+The Python port is distributed under the same license:
+
+  This program is free software: you can redistribute it and/or modify it
+  under the terms of the GNU Lesser General Public License as published by
+  the Free Software Foundation, version 3 of the License.
+
+  This program is distributed in the hope that it will be useful, but WITHOUT
+  ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+  FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License
+  for more details.
+
+See LICENSE for the GNU Lesser General Public License v3 and COPYING for the
+GNU General Public License v3, which the LGPL incorporates by reference.
+
+Third-party dependencies (PySide6/Qt, pyclipper, shapely, svgelements, numpy)
+are installed separately and are covered by their own licenses.

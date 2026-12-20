@@ -54,13 +54,9 @@ def _is_clockwise(arc: CircularArc) -> bool:
 
 
 def _process_tabs(loop: Loop) -> Loop:
-    """Split segments at tab boundaries (port of CutPath.processTabs).
-
-    TODO(milestone-2): full tab-segment splitting.  With no tabs this is the
-    identity, which is all the current pipeline needs; loops that already carry
-    tab-aligned segments are handled by :meth:`PostProcessor._get_loop_gcode`.
-    """
-    return loop
+    """Split segments at tab boundaries (port of CutPath.processTabs)."""
+    from ..cam.tabs import process_tabs
+    return process_tabs(loop)
 
 
 class PostProcessor:

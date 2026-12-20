@@ -52,3 +52,6 @@ class CutParams:
     dir: int = 1                # 1 = CCW, 2 = CW
 
     name: str = "cut"
+    # tool-library entry this toolpath was set up from (informational: the
+    # values above are the per-toolpath copies and may differ from the tool)
+    tool_id: str | None = None

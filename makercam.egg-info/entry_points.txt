@@ -1,3 +1,0 @@
-[console_scripts]
-makercam = makercam.cli:main
-makercam-gui = makercam.app.main:main
