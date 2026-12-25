@@ -331,16 +331,6 @@ def test_background_image(tmp_path, app):
     assert r.c.background_image() is None
 
 
-def test_simulation_overlay(rig2):
-    r, a, b = rig2
-    r.c.set_tool_marker(1, 1, True)
-    r.c.set_tool_marker(2, 2, False)
-    r.c.set_sim_trail([((0, 0), (1, 1), "feed"), ((1, 1), (2, 2), "rapid")])
-    r.c.grab()
-    r.c.clear_simulation()
-    assert r.c._sim_marker is None
-
-
 def test_tool_signals_and_hints(rig2):
     r, a, b = rig2
     tools, msgs = [], []

@@ -30,7 +30,7 @@ from PySide6.QtCore import QLineF, QPoint, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (QBrush, QColor, QPainter, QPainterPath,
                            QPainterPathStroker, QPen, QPixmap, QPolygonF,
                            QTransform)
-from PySide6.QtWidgets import (QGraphicsEllipseItem, QGraphicsItem,
+from PySide6.QtWidgets import (QGraphicsItem,
                                QGraphicsPathItem, QGraphicsPixmapItem,
                                QGraphicsRectItem, QGraphicsScene, QGraphicsView)
 
@@ -249,13 +249,6 @@ class MakerCamCanvas(QGraphicsView):
         self._scene.addItem(self._preview)
         self._bg_item = None
         self._bg_info = None
-        self._sim_marker = None
-        self._sim_marker_cutting = False
-        self._sim_cut = QGraphicsPathItem()
-        self._sim_travel = QGraphicsPathItem()
-        for it in (self._sim_cut, self._sim_travel):
-            it.setZValue(70)
-            self._scene.addItem(it)
 
         # interaction state
         self._space = False
@@ -314,10 +307,6 @@ class MakerCamCanvas(QGraphicsView):
         self._rubber.setPen(_cosmetic(self._col("rubberband"), 1.0))
         self._rubber.setBrush(QBrush(self._col("rubberband_fill")))
         self._preview.setPen(_cosmetic(self._col("path_selected"), 1.5))
-        self._sim_cut.setPen(_cosmetic(self._col("sim_cut"), 2.0))
-        self._sim_travel.setPen(_cosmetic(self._col("sim_travel"), 1.0, dashed=True))
-        if self._sim_marker is not None:
-            self._style_marker(self._sim_marker_cutting)
         if self.doc is not None:
             self.refresh()
         self.viewport().update()
@@ -361,7 +350,9 @@ class MakerCamCanvas(QGraphicsView):
     def fit_view(self) -> None:
         rect = self._content_rect()
         if rect is None or (rect.width() <= 0 and rect.height() <= 0):
-            rect = QRectF(0, 0, 10, 10)
+            # empty: 10 major grid cells (10 in / 100 mm)
+            size = 10 * (self.doc.unit_profile.grid if self.doc is not None else 1.0)
+            rect = QRectF(0, 0, size, size)
         else:
             m = max(rect.width(), rect.height()) * 0.08
             rect = rect.adjusted(-m, -m, m, m)
@@ -1480,41 +1471,3 @@ class MakerCamCanvas(QGraphicsView):
 
     def background_image(self):
         return dict(self._bg_info) if self._bg_info else None
-
-    # ======================================================== simulation overlay
-    def _style_marker(self, cutting: bool) -> None:
-        m = self._sim_marker
-        if cutting:
-            m.setPen(_cosmetic(self._col("sim_cut"), 1.5))
-            m.setBrush(QBrush(self._col("sim_cut")))
-        else:
-            m.setPen(_cosmetic(self._col("sim_travel"), 1.5))
-            m.setBrush(QBrush(self._col("canvas_bg")))
-
-    def set_tool_marker(self, x: float, y: float, cutting: bool) -> None:
-        if self._sim_marker is None:
-            m = QGraphicsEllipseItem(-5, -5, 10, 10)
-            m.setFlag(QGraphicsItem.ItemIgnoresTransformations, True)
-            m.setZValue(80)
-            m.setAcceptedMouseButtons(Qt.NoButton)
-            self._scene.addItem(m)
-            self._sim_marker = m
-        self._sim_marker_cutting = cutting
-        self._sim_marker.setPos(x, y)
-        self._style_marker(cutting)
-
-    def set_sim_trail(self, segments) -> None:
-        cut, travel = QPainterPath(), QPainterPath()
-        for p0, p1, kind in segments:
-            qp = travel if kind == "rapid" else cut
-            qp.moveTo(p0[0], p0[1])
-            qp.lineTo(p1[0], p1[1])
-        self._sim_cut.setPath(cut)
-        self._sim_travel.setPath(travel)
-
-    def clear_simulation(self) -> None:
-        if self._sim_marker is not None:
-            self._scene.removeItem(self._sim_marker)
-            self._sim_marker = None
-        self._sim_cut.setPath(QPainterPath())
-        self._sim_travel.setPath(QPainterPath())

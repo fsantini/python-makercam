@@ -23,6 +23,7 @@ dev = ["pytest>=7.0"]
 
 [project.gui-scripts]
 makercam-gui = "makercam.app.main:main"
+makercam-viewer = "makercam.app.viewer:main"
 
 [project.scripts]
 makercam = "makercam.cli:main"

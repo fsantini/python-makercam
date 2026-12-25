@@ -101,9 +101,24 @@ keep a parallel copy of paths or cuts in the widgets.
 ## 5c. Movement preview (implemented — `makercam.postprocess.simulate`)
 
 `parse_moves(gcode) -> Program` turns emitted G-code back into `Move`s
-(`kind ∈ {rapid, feed, cw, ccw}`, `start`/`end` xyz, arc `center`, `feed`).
-Modal G0/G1/G2/G3, absolute XYZ, arc I/J relative to start. Feed the tool-
-movement animation from this; distinguish `is_travel` (rapid) from cutting.
+(`kind ∈ {rapid, feed, cw, ccw}`, `start`/`end` xyz, arc `center`, `feed`,
+`tool` = last T number). Modal G0/G1/G2/G3, G90/G91, XY arcs by I/J or R, mixed
+units (converted to `Program.unit`). Input it can't represent is listed in
+`Program.warnings`, never silently misdrawn. Feed the tool-movement animation
+from this; distinguish `is_travel` (rapid) from cutting.
+
+`app.simulation.Simulation(program)` indexes the moves by arc length and machine
+time (`total_length`, `total_time` in seconds, `time_at(distance)`,
+`distance_at(time)`). Playback at 1x is real machine time: programmed feed for
+cuts/plunges, `RAPID_MM_PER_MIN` for G0 (converted using `Program.unit`).
+`vertices()` gives the path as line segments (x, y, z, distance, is_rapid).
+
+`app.viewer.GcodeViewer` is a separate top-level window (3D view
+`app.view3d.ToolpathView3D` + transport bar) that knows only G-code text, not the
+Document, so it also runs standalone (`makercam-viewer`). The main window
+creates it on demand as `MainWindow.viewer` and, while it is open, pushes new
+G-code after document changes (`show_gcode` / `update_gcode`, with a T number →
+diameter map numbered as the post-processor does).
 
 
 ## 5d. Editing core, undo, tabs, preferences (implemented — milestone 3)
@@ -192,8 +207,6 @@ movement animation from this; distinguish `is_travel` (rapid) from cutting.
     `mouse_world_pos() -> (x, y)`, `apply_theme()`.
   - Background tracing image: `set_background_image(filename | None,
     px_per_unit, opacity, origin=(0, 0))`, `background_image()` → dict | None.
-  - Simulation overlay: `set_tool_marker(x, y, cutting)`,
-    `set_sim_trail(segments)`, `clear_simulation()`.
 - **Main window** (`app/main.py`) owns the `Document`, menus/toolbars/docks/
   dialogs and file handling; after any doc change it calls
   `canvas.refresh()` (or the narrower refresh) and updates panels, title

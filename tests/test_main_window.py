@@ -226,6 +226,23 @@ def test_confirm_on_unsaved_new(window, messages):
     assert window.doc.path_ids() == []
 
 
+def test_new_window_defaults_to_mm(qapp, tmp_path, monkeypatch, messages):
+    from PySide6.QtCore import QRectF, QSettings
+    from makercam.app.main import MainWindow
+    monkeypatch.setenv("MAKERCAM_TOOLS", str(tmp_path / "tools.json"))
+    w = MainWindow(settings=QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat))
+    assert w.doc.unit == "mm" and w.unit_buttons["mm"].isChecked()
+    assert w._default_params("profile").tooldiameter == 5.0
+    w.show()
+    qapp.processEvents()
+    w.canvas.fit_view()         # an empty document shows a usable area, not 10 mm
+    view = w.canvas.mapToScene(w.canvas.viewport().rect()).boundingRect()
+    assert view.contains(QRectF(1, 1, 98, 98))
+    w.new_document()
+    assert w.doc.unit == "mm"
+    w.close()
+
+
 def test_unit_toggle_converts(window, accept_dialogs):
     add_square(window, size=1.0)
     tp = window.run_cam_op("profile")
@@ -354,16 +371,19 @@ def test_nest_error_reported(window, messages):
 
 def test_simulation_flow(window, accept_dialogs):
     window.simulate()
-    assert window._simulation is None
+    assert window.viewer is None
     add_square(window)
     window.run_cam_op("profile")
     window.simulate()
-    assert window._simulation is not None and not window.simulation_panel.isHidden()
-    assert window.simulation_panel.readout_label.text().startswith("X")
-    window.simulation_panel._set_distance(window._simulation.total_length / 2)
-    assert window.canvas._sim_marker is not None
+    viewer = window.viewer
+    assert viewer.isVisible() and viewer.isWindow()
+    assert viewer.panel.readout_label.text().startswith("X")
+    moves = viewer.simulation.move_count
     window.run_cam_op("drill")
-    assert window._simulation is None
+    window._update_viewer()
+    assert viewer.simulation.move_count != moves
+    window.close()
+    assert not viewer.isVisible()
 
 
 def test_theme_toggle(window):

@@ -18,7 +18,7 @@ def test_window_builds_with_docks_and_palette(window):
     assert window.windowTitle().startswith("MakerCAM — Untitled")
     assert window.toolpath_panel.windowTitle() == "Toolpaths"
     assert window.properties_panel.windowTitle() == "Properties"
-    assert window.simulation_panel.isHidden()
+    assert window.viewer is None
     names = [a.text() for a in window.tool_palette.bar_actions() if a.text()]
     for n in ("Select", "Node", "Pen", "Sketch", "Pan", "Tabs"):
         assert n in names

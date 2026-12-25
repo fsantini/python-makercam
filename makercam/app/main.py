@@ -18,12 +18,11 @@ from PySide6.QtWidgets import (
     QFrame, QMessageBox, QScrollArea, QSizePolicy, QToolBar, QToolButton, QWidget,
 )
 
-from ..cam.params import CutParams
+from ..cam.params import CutParams, default_params
 from ..document import Document
 from ..geometry.transform import Affine
 from ..io import export_svg, load_project, save_project
 from ..io.project import NS as PROJECT_NS
-from ..postprocess.simulate import parse_moves
 from ..toolbase import ToolLibrary, default_tools
 from ..units import conversion_factor, convert_params
 from . import icons, theme
@@ -32,12 +31,11 @@ from .dialogs import (BackgroundDialog, BatchDialog, ExportGcodeDialog, NestDial
                       NestProgressDialog, PreferencesDialog, RotateDialog, ScaleDialog,
                       ShapeDialog, SHAPE_KINDS, SHAPE_TITLES, SkewDialog, TabsDialog,
                       file_name_of)
-from .params_dialog import CutParamsDialog, OP_TITLES, OPS, default_params
+from .params_dialog import CutParamsDialog, OP_TITLES, OPS
 from .properties_panel import PropertiesPanel
-from .simulation import Simulation
-from .simulation_panel import SimulationPanel
 from .tool_library import ToolLibraryDialog
 from .toolpath_panel import ToolpathPanel
+from .viewer import GcodeViewer
 from .wrapbar import WrapToolBar
 
 MAX_RECENT = 8
@@ -61,11 +59,16 @@ class MainWindow(QMainWindow):
                  settings: QSettings | None = None):
         super().__init__()
         self.settings = settings or QSettings("MakerCAM", "MakerCAM")
-        self.doc = doc or Document(unit="in", import_dpi=96.0)
+        self.doc = doc or Document(unit="mm", import_dpi=96.0)
         self.current_file: str | None = None
         self._last_params: dict[str, CutParams] = {}
         self._params_unit = self.doc.unit
-        self._simulation: Simulation | None = None
+        self.viewer: GcodeViewer | None = None      # simulation window, made on demand
+        self._viewer_refit = False
+        self._viewer_timer = QTimer(self)           # coalesces refreshes of one edit
+        self._viewer_timer.setSingleShot(True)
+        self._viewer_timer.setInterval(100)
+        self._viewer_timer.timeout.connect(self._update_viewer)
         self._icon_names: dict[QAction, str] = {}
         self.actions: dict[str, QAction] = {}
         self._theme_name = str(self.settings.value("theme", "dark"))
@@ -81,13 +84,10 @@ class MainWindow(QMainWindow):
 
         self.toolpath_panel = ToolpathPanel(self)
         self.properties_panel = PropertiesPanel(self)
-        self.simulation_panel = SimulationPanel(self)
         self.addDockWidget(Qt.RightDockWidgetArea, self.toolpath_panel)
         self.addDockWidget(Qt.RightDockWidgetArea, self.properties_panel)
-        self.addDockWidget(Qt.BottomDockWidgetArea, self.simulation_panel)
         for dock in (self.toolpath_panel, self.properties_panel):
             self._make_scrollable(dock)
-        self.simulation_panel.hide()
 
         self._build_actions()
         self._build_menus()
@@ -197,7 +197,8 @@ class MainWindow(QMainWindow):
         A("snap", "Snap", "magnet", None, self._toggle_snap, checkable=True,
           tip="Snap to grid and local points")
         A("theme", "Toggle dark/light theme", "theme", None, self.toggle_theme)
-        A("simulate", "Simulate", "simulate", "Ctrl+R", self.simulate)
+        A("simulate", "Simulate", "simulate", "Ctrl+R", self.simulate,
+          tip="Play the toolpaths in a separate 3D window")
         for k in ("show_grid", "show_toolpaths", "show_cut_width"):
             self.actions[k].setChecked(True)
         # tools (exclusive)
@@ -254,7 +255,7 @@ class MainWindow(QMainWindow):
         um = m.addMenu("Units")
         fill(um, ["unit_in", "unit_mm"])
         m.addSeparator()
-        for dock in (self.toolpath_panel, self.properties_panel, self.simulation_panel):
+        for dock in (self.toolpath_panel, self.properties_panel):
             m.addAction(dock.toggleViewAction())
         m.addSeparator()
         m.addAction(a["simulate"])
@@ -401,7 +402,6 @@ class MainWindow(QMainWindow):
         pp.positionEdited.connect(self._on_position_edited)
         pp.sizeEdited.connect(self._on_size_edited)
         pp.prefToggled.connect(self._on_pref_toggled)
-        self.simulation_panel.distanceChanged.connect(self._on_sim_distance)
 
     # ------------------------------------------------------------ settings
     def _restore_settings(self) -> None:
@@ -411,7 +411,6 @@ class MainWindow(QMainWindow):
         state = self.settings.value("windowState")
         if state is not None:
             self.restoreState(state)
-        self.simulation_panel.hide()
 
     def _save_settings(self) -> None:
         self.settings.setValue("geometry", self.saveGeometry())
@@ -444,7 +443,7 @@ class MainWindow(QMainWindow):
         self.canvas.refresh()
         self._restore_background()
         self._refresh_panels()
-        self._reset_simulation()
+        self._refresh_simulation()
 
     def _refresh_panels(self) -> None:
         self.toolpath_panel.set_toolpaths(self.doc.toolpaths, self.doc.unit, self.tool_library)
@@ -457,12 +456,12 @@ class MainWindow(QMainWindow):
     def refresh_toolpaths(self) -> None:
         self.canvas.refresh_toolpaths()
         self._refresh_panels()
-        self._reset_simulation()
+        self._refresh_simulation()
 
-    def _reset_simulation(self) -> None:
-        self._simulation = None
-        self.simulation_panel.set_simulation(None)
-        self.canvas.clear_simulation()
+    def _refresh_simulation(self) -> None:
+        """Bring an open simulation window up to date with the document."""
+        if self.viewer is not None and self.viewer.isVisible():
+            self._viewer_timer.start()
 
     def _on_selection_changed(self) -> None:
         self.properties_panel.update_from(self.doc)
@@ -474,7 +473,7 @@ class MainWindow(QMainWindow):
 
     def _on_canvas_edited(self, label: str = "") -> None:
         self._refresh_panels()
-        self._reset_simulation()
+        self._refresh_simulation()
 
     def _on_cursor(self, x: float, y: float) -> None:
         d = 4 if self.doc.unit == "in" else 2
@@ -545,7 +544,7 @@ class MainWindow(QMainWindow):
         self._insert_button.setIcon(icons.icon("rect"))
         for b, act in getattr(self, "_primary_buttons", []):
             self._tint_primary(b, act)
-        for p in (self.toolpath_panel, self.properties_panel, self.simulation_panel):
+        for p in (self.toolpath_panel, self.properties_panel):
             p.refresh_icons()
 
     # ------------------------------------------------------------- messages
@@ -569,6 +568,7 @@ class MainWindow(QMainWindow):
         self.doc = doc
         self.current_file = path
         self._sync_remembered()
+        self._viewer_refit = True
         self.canvas.set_document(doc)
         self.refresh_all()
         self.canvas.fit_view()
@@ -720,7 +720,9 @@ class MainWindow(QMainWindow):
         if not self._confirm_discard():
             event.ignore()
             return
-        self.simulation_panel.set_simulation(None)
+        self._viewer_timer.stop()
+        if self.viewer is not None:
+            self.viewer.close()
         self._save_settings()
         event.accept()
 
@@ -758,13 +760,13 @@ class MainWindow(QMainWindow):
         if self.doc.undo():
             self.canvas.refresh()
             self._refresh_panels()
-            self._reset_simulation()
+            self._refresh_simulation()
 
     def redo(self) -> None:
         if self.doc.redo():
             self.canvas.refresh()
             self._refresh_panels()
-            self._reset_simulation()
+            self._refresh_simulation()
 
     def _after_edit(self) -> None:
         self.refresh_all()
@@ -972,7 +974,7 @@ class MainWindow(QMainWindow):
         self.doc.set_visible(tp, visible)
         self.canvas.refresh_toolpaths()
         self.toolpath_panel.set_toolpaths(self.doc.toolpaths, self.doc.unit, self.tool_library)
-        self._reset_simulation()
+        self._refresh_simulation()
 
     def _on_toolpath_selection(self, tps: list) -> None:
         for t in self.doc.toolpaths:
@@ -1103,6 +1105,8 @@ class MainWindow(QMainWindow):
         theme.apply(QApplication.instance(), name)
         self.canvas.apply_theme()
         self.refresh_icons()
+        if self.viewer is not None:
+            self.viewer.apply_theme()
         self.settings.setValue("theme", name)
 
     def set_unit(self, new_unit: str) -> None:
@@ -1110,6 +1114,7 @@ class MainWindow(QMainWindow):
             self._sync_unit_widgets()
             return
         self.doc.set_unit(new_unit, record=True)
+        self._viewer_refit = True
         self.refresh_all()
         self.canvas.fit_view()
 
@@ -1119,17 +1124,36 @@ class MainWindow(QMainWindow):
         if gcode is None:
             self._info("No visible toolpaths to simulate", 3000)
             return
-        self._simulation = Simulation(parse_moves(gcode))
-        self.simulation_panel.set_simulation(self._simulation)
-        self.simulation_panel.show()
-        self._on_sim_distance(self.simulation_panel.distance())
+        if self.viewer is None:
+            self.viewer = GcodeViewer(settings=self.settings)
+        self._viewer_timer.stop()
+        self._viewer_refit = False
+        self.viewer.show_gcode(gcode, self._simulation_title(), self._tool_diameters())
+        self.viewer.show()
+        self.viewer.raise_()
+        self.viewer.activateWindow()
 
-    def _on_sim_distance(self, distance: float) -> None:
-        if self._simulation is None:
+    def _simulation_title(self) -> str:
+        return f"Simulation of {file_name_of(self.current_file)}"
+
+    def _tool_diameters(self) -> dict[int, float]:
+        """T number -> diameter, numbered as the post-processor does."""
+        diameters = {tp.result.tooldiameter for tp in self.doc.toolpaths
+                     if tp.visible and tp.result is not None and tp.result.processed}
+        return dict(enumerate(sorted(diameters, reverse=True)))
+
+    def _update_viewer(self) -> None:
+        v = self.viewer
+        if v is None or not v.isVisible() or v.current_file:
+            return              # closed, or showing a file the user opened there
+        gcode = self.doc.to_gcode()
+        if gcode is None:
+            v.clear("No visible toolpaths to simulate")
+            self._viewer_refit = True
             return
-        x, y, _z, kind = self._simulation.position_at(distance)
-        self.canvas.set_tool_marker(x, y, kind != "rapid")
-        self.canvas.set_sim_trail(self._simulation.segments_up_to(distance))
+        v.update_gcode(gcode, self._simulation_title(), self._tool_diameters(),
+                       fit=self._viewer_refit)
+        self._viewer_refit = False
 
 
 def main(argv: list[str] | None = None) -> int:

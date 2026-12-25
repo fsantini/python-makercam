@@ -1,6 +1,6 @@
 """Tests for the tool-movement simulation: the pure Simulation model
-(makercam.app.simulation) plus GUI smoke tests for the transport dock and
-canvas marker/trail wiring (makercam.app.simulation_panel / main.MainWindow).
+(makercam.app.simulation) plus GUI smoke tests for the transport bar and the
+simulation window (makercam.app.simulation_panel / viewer / main.MainWindow).
 """
 
 from __future__ import annotations
@@ -53,7 +53,6 @@ def test_empty_program_is_safe():
     assert sim.total_length == 0.0
     assert sim.move_count == 0
     assert sim.position_at(0.0) == (0.0, 0.0, 0.0, "rapid")
-    assert sim.segments_up_to(1.0) == []
 
 
 def test_arc_interpolation_cw_quarter_circle():
@@ -124,23 +123,66 @@ def test_sim_arc_direction_agrees_with_postprocessor():
                for i in range(51))
 
 
-def test_segments_up_to_returns_partial_and_full_moves():
+def test_vertices_follow_arcs_and_carry_distance():
+    from makercam.app.simulation import Simulation
+    from makercam.postprocess.simulate import RAPID
+
+    sim = Simulation(Program(moves=[
+        Move(kind=RAPID, start=(0.0, 0.0, 1.0), end=(1.0, 0.0, 1.0)),
+        Move(kind=CW, start=(1.0, 0.0, 1.0), end=(0.0, -1.0, 0.0), center=(0.0, 0.0))]))
+    v = sim.vertices()
+    assert len(v) % 2 == 0 and v.shape[1] == 5
+    assert list(v[0]) == [0, 0, 1, 0, 1] and list(v[1]) == [1, 0, 1, 1, 1]
+    arc = v[2:]
+    assert (arc[:, 4] == 0).all()
+    assert [math.hypot(x, y) for x, y in arc[:, :2]] == pytest.approx([1.0] * len(arc))
+    assert v[-1, 3] == pytest.approx(sim.total_length)
+    assert list(v[-1, :3]) == [0, -1, 0]
+    assert (v[1:-1:2, :4] == v[2::2, :4]).all()       # continuous
+    assert Simulation(Program(moves=[])).vertices().shape == (0, 5)
+
+
+# -- machine time -------------------------------------------------------------
+
+def _timed_program(unit):
+    from makercam.postprocess.simulate import parse_moves
+    header = "G21" if unit == "mm" else "G20"
+    return parse_moves(f"{header}\nG0 X50\nG1 Z-1 F60\nG1 X70 F600\n")
+
+
+def test_machine_time_uses_feeds_and_assumed_rapid():
     from makercam.app.simulation import Simulation
 
-    m1 = Move(kind=FEED, start=(0.0, 0.0, 0.0), end=(1.0, 0.0, 0.0))
-    m2 = Move(kind=FEED, start=(1.0, 0.0, 0.0), end=(1.0, 1.0, 0.0))
-    sim = Simulation(Program(moves=[m1, m2]))
+    sim = Simulation(_timed_program("mm"))
+    # 50 mm rapid at 3000/min, 1 mm plunge at 60/min, 20 mm cut at 600/min
+    assert sim.total_time == pytest.approx(1.0 + 1.0 + 2.0)
+    assert sim.distance_at(0.5) == pytest.approx(25.0)
+    assert sim.distance_at(1.5) == pytest.approx(50.5)
+    assert sim.distance_at(3.0) == pytest.approx(61.0)
+    for t in (0.0, 0.5, 1.0, 1.5, 3.0, 4.0):
+        assert sim.time_at(sim.distance_at(t)) == pytest.approx(t)
+    assert sim.distance_at(99) == sim.total_length
 
-    segs = sim.segments_up_to(1.5)
-    assert len(segs) == 2
-    (p0a, p1a, kind_a) = segs[0]
-    assert p0a == (0.0, 0.0)
-    assert p1a == (1.0, 0.0)
-    assert kind_a == FEED
-    (p0b, p1b, kind_b) = segs[1]
-    assert p0b == (1.0, 0.0)
-    assert p1b[0] == pytest.approx(1.0)
-    assert p1b[1] == pytest.approx(0.5)
+    # the rapid is a physical speed, so 50 *inches* take 25.4x as long
+    assert Simulation(_timed_program("in")).total_time == pytest.approx(25.4 + 1.0 + 2.0)
+
+
+@pytest.mark.parametrize("feed", [None, 0.0])
+def test_missing_or_zero_feed_still_finishes(feed):
+    from makercam.app.simulation import Simulation
+
+    m = Move(kind=FEED, start=(0.0, 0.0, 0.0), end=(50.0, 0.0, 0.0), feed=feed)
+    assert Simulation(Program(moves=[m], unit="mm")).total_time == pytest.approx(1.0)
+
+
+def test_zero_length_moves_do_not_stall_time():
+    from makercam.app.simulation import Simulation
+
+    a, b = (0.0, 0.0, 0.0), (10.0, 0.0, 0.0)
+    sim = Simulation(Program(moves=[Move(FEED, a, a, feed=600.0), Move(FEED, a, b, feed=600.0),
+                                    Move(FEED, b, b, feed=600.0)], unit="mm"))
+    assert sim.distance_at(0.5) == pytest.approx(5.0)
+    assert sim.time_at(5.0) == pytest.approx(0.5)
 
 
 # -- integration: Document -> gcode -> Program -> Simulation -----------------
@@ -185,35 +227,72 @@ def _window_with_profile(window):
 def test_simulate_action_builds_and_scrubs(window):
     _window_with_profile(window)
     window.simulate()
-    assert window._simulation is not None
-    assert not window.simulation_panel.isHidden()
-    total = window._simulation.total_length
+    panel = window.viewer.panel
+    total = window.viewer.simulation.total_length
     for frac in (0.0, 0.25, 0.5, 1.0):
-        window.simulation_panel._set_distance(total * frac)
-    text = window.simulation_panel.readout_label.text()
+        panel._set_distance(total * frac)
+    text = panel.readout_label.text()
     assert "X" in text and "Y" in text and "Z" in text
-    assert window.simulation_panel.type_label.text() in ("RAPID", "FEED", "CW", "CCW")
+    assert panel.type_label.text() in ("RAPID", "FEED", "CW", "CCW")
 
 
 def test_simulate_with_no_toolpaths_shows_status(window):
     window.simulate()
-    assert window._simulation is None
+    assert window.viewer is None
 
 
-def test_regenerating_toolpaths_clears_simulation(window):
+def test_document_changes_update_the_open_window(window):
     from makercam.cam.params import CutParams
     _window_with_profile(window)
     window.simulate()
-    assert window._simulation is not None
+    viewer = window.viewer
+    assert viewer.tool_spin.value() == pytest.approx(0.25)
+    first = viewer.simulation
+    viewer.panel._set_distance(1.0)
+    window.refresh_all()                # nothing changed: playback is kept
+    window._update_viewer()
+    assert viewer.simulation is first and viewer.panel.distance() == 1.0
+
     window.doc.generate("profile", CutParams(tooldiameter=0.125), window.doc.path_ids())
     window.refresh_toolpaths()
-    assert window._simulation is None
+    assert window._viewer_timer.isActive()
+    window._update_viewer()
+    assert viewer.simulation is not first and viewer.panel.distance() == 0.0
+    # the second toolpath is cut with the smaller tool
+    viewer.panel._set_distance(viewer.simulation.total_length)
+    assert viewer.tool_spin.value() == pytest.approx(0.125)
+
+    for tp in window.doc.toolpaths:
+        window.doc.set_visible(tp, False)
+    window._update_viewer()
+    assert viewer.simulation is None
+
+
+def test_playback_advances_in_machine_time(qapp):
+    from makercam.app.simulation import Simulation
+    from makercam.app.simulation_panel import SimulationPanel
+    panel = SimulationPanel()
+    panel.set_simulation(Simulation(_timed_program("mm")))
+    panel._advance(0.5)
+    assert panel.distance() == pytest.approx(25.0)
+    assert panel.readout_label.text().endswith("/ 0:04")
+    panel.preset_buttons[1].click()
+    assert panel.speed_spin.value() == 5.0
+    panel._advance(0.5)  # 0.5 s + 5 x 0.5 s = 3 s into the program
+    assert panel.distance() == pytest.approx(61.0)
+    panel._advance(1.0)
+    assert panel.distance() == panel._simulation.total_length
+
+
+def test_format_time():
+    from makercam.app.simulation_panel import format_time
+    assert [format_time(s) for s in (0, 59.7, 61, 3725)] == ["0:00", "1:00", "1:01", "1:02:05"]
 
 
 def test_play_toggle_drives_timer_and_icon(window):
     _window_with_profile(window)
     window.simulate()
-    panel = window.simulation_panel
+    panel = window.viewer.panel
     assert not panel.is_playing()
     panel.play_button.setChecked(True)
     assert panel.is_playing()

@@ -275,7 +275,7 @@ def project_from_svg(text: str, unit: str | None = None,
     Files from the original app (``<cutobject>`` metadata only) load with their
     toolpaths converted to the document unit.  Plain SVGs load like an import.
     ``unit`` / ``import_dpi`` only matter for plain/original files (default
-    ``"in"`` / 96).
+    ``"mm"`` / 96).
     """
     from ..document import Document, Preferences, TabSpec  # lazy: avoid cycle
 
@@ -291,7 +291,7 @@ def project_from_svg(text: str, unit: str | None = None,
 
     dpi = import_dpi if import_dpi else 96.0
     if not cutobjects:
-        doc = Document(unit=unit or "in", import_dpi=dpi)
+        doc = Document(unit=unit or "mm", import_dpi=dpi)
         doc.add_svg_paths(parse_svg(text, resolution=dpi))
         doc.clear_history()
         doc.modified = False

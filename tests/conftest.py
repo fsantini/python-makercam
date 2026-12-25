@@ -43,14 +43,15 @@ def messages(monkeypatch):
 
 @pytest.fixture
 def window(qapp, tmp_path, monkeypatch, messages):
-    """A MainWindow with the real canvas, an isolated
-    tool library/settings, and message boxes recorded."""
+    """A MainWindow with the real canvas, an isolated tool library/settings, and
+    message boxes recorded.  Its document is in inches, unlike the app's default."""
     from PySide6.QtCore import QSettings
     from makercam.app import main as main_mod
+    from makercam.document import Document
 
     monkeypatch.setenv("MAKERCAM_TOOLS", str(tmp_path / "tools.json"))
     settings = QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat)
-    w = main_mod.MainWindow(settings=settings)
+    w = main_mod.MainWindow(doc=Document(unit="in"), settings=settings)
     yield w
     w.doc.modified = False
     w.close()

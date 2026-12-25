@@ -143,10 +143,10 @@ def test_plain_svg_loads_as_import(tmp_path):
     doc = load_project(str(f))
     assert len(doc.paths()) == 1 and not doc.toolpaths
     b = doc.bounds()
-    assert (b[2] - b[0], b[3] - b[1]) == pytest.approx((1.0, 0.5), abs=1e-6)
-    doc = load_project(str(f), unit="mm", import_dpi=48)
+    assert (b[2] - b[0], b[3] - b[1]) == pytest.approx((25.4, 12.7), abs=1e-6)
+    doc = load_project(str(f), unit="in", import_dpi=48)
     b = doc.bounds()
-    assert (b[2] - b[0]) == pytest.approx(2.0 * 25.4, abs=1e-6)
+    assert (b[2] - b[0]) == pytest.approx(2.0, abs=1e-6)
 
 
 ORIGINAL_METRIC = """<?xml version='1.0'?>

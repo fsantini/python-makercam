@@ -46,6 +46,7 @@ python -m venv venv && source venv/bin/activate
 pip install -e .
 makercam-gui                 # or: python -m makercam.app
 makercam-gui design.svg      # open a file directly
+makercam-viewer part.nc      # only the 3D G-code viewer (section 14)
 ```
 
 All dependencies (PySide6, pyclipper, shapely, svgelements, numpy) are
@@ -61,7 +62,6 @@ installed automatically.
 | **Canvas** (center) | Your drawing and its toolpaths on an infinite grid. The red line is the X axis, the green line the Y axis; their crossing is the machine origin (X0 Y0). |
 | **Toolpaths panel** (right) | The list of toolpaths, in the order they will be cut. |
 | **Properties panel** (right) | Size and position of the selected paths, or document information and quick preferences when nothing is selected. |
-| **Simulation panel** (bottom) | Appears when you run a simulation. |
 | **Status bar** (bottom) | Hint for the active tool, cursor X/Y, selection summary, zoom level and unit. |
 
 When the window is narrow, the command bar wraps onto extra rows and the tool
@@ -78,13 +78,13 @@ and theme are remembered between sessions.
 4. Pick a **CAM operation** (Profile, Pocket, Follow path, Drill), choose a
    tool from the library or enter its values, set the depth, press OK.
 5. Optionally **add tabs** to profiles so parts don't come loose.
-6. **Simulate** (`Ctrl+R`) to watch the tool move.
+6. **Simulate** (`Ctrl+R`) to watch the tool move in 3D.
 7. **Export G-code** (`Ctrl+E`) and run it on your machine.
 8. **Save** the project (`Ctrl+S`) to keep drawing *and* toolpaths together.
 
 ## 4. Units, grid and coordinates
 
-- The document works in **inches** or **millimetres**, switched with the
+- The document works in **millimetres** (the default) or **inches**, switched with the
   **in / mm** buttons or **View → Units**. Switching converts everything — the
   drawing, every toolpath parameter and tab — so physical sizes stay the same.
   The switch can be undone.
@@ -236,10 +236,10 @@ ignored. Follow path needs at least one selected path.
 | Name | Label in the toolpath list and as a comment in the G-code. |
 | Tool | A tool from the library, or *Custom*. |
 | Tool diameter | Cutter diameter. Offsets are half of it. |
-| Target depth | Final depth, as a **negative** Z below the stock surface (e.g. −10 mm). |
+| Target depth | Z of the bottom of the cut (e.g. −10 mm when the top of the material is Z0). |
 | Inside / outside | Profile only. |
-| Safety height | Z for rapid moves above the work. |
-| Stock surface | Z of the top of the material (usually 0). |
+| Safety height | Z for rapid moves. Must be above the stock surface and any clamps. |
+| Stock surface | Z of the top of the material, where cutting starts. Leave it at 0 if you zero the tool on top of the material. |
 | Step over | Pocket only: distance between passes, as % of the tool diameter. |
 | Step down | Depth of each pass (*peck distance* for drilling). |
 | Roughing clearance | Pocket only: extra material left on the walls for a finishing pass. |
@@ -247,6 +247,10 @@ ignored. Follow path needs at least one selected path.
 | Plunge rate | Vertical entry speed (unit/min). |
 | Direction | Profile and pocket: counter-clockwise or clockwise travel (whether that is climb or conventional milling depends on the side and the spindle direction). |
 | Drill location / hole spacing | Drill only: centre or fill pattern, and the spacing for the pattern. |
+
+All heights are measured from the Z0 you set on the machine, not from the stock
+surface. For example, if you zero on the machine bed under an 18 mm board, use
+stock surface 18, target depth 0 to cut through, and a safety height above 18.
 
 The defaults are the original MakerCAM's: in inches a 1/8" tool, −0.76"
 depth, 1/32" step down, 30 in/min feed, 10 in/min plunge; in mm a 5 mm tool,
@@ -352,12 +356,57 @@ The *Nesting bitmap size* preference trades accuracy for speed.
 
 ## 14. Simulation
 
-**Simulate** (`Ctrl+R`) replays the G-code of the visible toolpaths on the
-canvas. The simulation panel has play/pause, a speed control and a scrubber to
-jump to any point. The tool is drawn as a marker (filled while cutting, hollow
-during rapid moves); cuts are traced in red and rapid moves dashed. The readout
-shows the current X, Y, Z and move type. The simulation resets whenever the
-toolpaths change.
+**Simulate** (`Ctrl+R`) opens a separate window that plays the G-code of the
+visible toolpaths in 3D. Cuts already made are red, cuts still to come are teal
+and rapid moves are dashed blue. The tool is drawn at its real diameter, with a
+dot at its tip. The grid lies at Z0.
+
+**Moving the view**
+
+| Action | Effect |
+|---|---|
+| Drag | Rotate |
+| Shift + drag, middle- or right-drag | Pan |
+| Mouse wheel | Zoom at the cursor |
+| Double-click, `0` | Fit everything |
+| `I` `T` `F` `R` | Iso, top, front, right view |
+| `M` | Show/hide rapid moves |
+
+**Playback** — the bar at the bottom has play/pause (`Space`), rewind, a speed
+control and a scrubber to jump to any point.
+
+At **1 ×** the simulation runs in real machine time: cuts move at the
+toolpath's feed rate, plunges at its plunge rate, and rapid moves at an assumed
+3000 mm/min (118 in/min), because the G-code does not state the machine's rapid
+speed. The **1× / 5× / 20× / 100×** buttons set common speeds; the *Speed* field
+accepts anything from 0.1 to 500.
+
+The readout shows the move type, the current X, Y, Z, the distance travelled,
+and the elapsed and total machine time. The times are estimates: they ignore
+acceleration, so expect the real job to take somewhat longer. The line below
+shows the X/Y/Z range of the cutting moves, including plunges.
+
+You can keep the window open while you work: when the toolpaths change, it
+updates and rewinds.
+
+### Viewing any G-code file
+
+The same window works as a standalone G-code viewer:
+
+```bash
+makercam-viewer part.nc      # or: python -m makercam.app.viewer part.nc
+```
+
+Use **Open…** (`Ctrl+O`) or drop a file on the window to show another file, and
+**Reload** (`F5`) after the file has changed. **Theme** (`Ctrl+T`) switches
+between dark and light. A G-code file does not state the tool size, so set
+**Tool Ø** yourself; it only affects how the tool is drawn. You can also open a
+file in the simulation window; *Simulate* brings your own toolpaths back.
+
+The viewer reads files from other programs too: absolute and relative moves,
+and arcs in the XY plane. Anything it cannot show, such as canned drilling
+cycles, subprograms or `G28` moves, is reported at the lower right. If the file
+does not state its unit, millimetres are assumed. The 3D view needs OpenGL.
 
 ## 15. Exporting G-code
 
@@ -412,6 +461,10 @@ makercam project.svg --list                         # list a project's toolpaths
 makercam --help                                     # all options (tool, depth, feeds, unit, dpi, ...)
 ```
 
+Values are in millimetres unless you give `--unit in`; a saved project keeps its
+own unit. Options you leave out use the same defaults as the app
+([section 9](#parameters)).
+
 ## 19. Keyboard shortcuts
 
 | Keys | Action |
@@ -425,6 +478,9 @@ makercam --help                                     # all options (tool, depth, 
 | `Ctrl+S` / `Ctrl+Shift+S` | Save / Save As |
 | `Ctrl+E` | Export G-code |
 | `Ctrl+R` | Simulate |
+| `Space`; `I` `T` `F` `R`; `0`; `M` | Simulation window: play/pause; views; fit; rapid moves |
+| `Ctrl+O` / `F5` | Simulation window: open / reload a G-code file |
+| `Ctrl+T` | Standalone viewer: switch theme |
 | `Ctrl+Z` / `Ctrl+Shift+Z`, `Ctrl+Y` | Undo / Redo |
 | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` / `Ctrl+D` | Cut / Copy / Paste / Duplicate |
 | `Del`, `Backspace` | Delete selection (or selected node/tab) |

@@ -18,7 +18,7 @@ def test_cli_profile_generates_gcode(tmp_path):
     svg_path = _write_svg(tmp_path)
     out_path = tmp_path / "out.gcode"
 
-    rc = main([str(svg_path), "-o", str(out_path), "--op", "profile", "--tool", "0.25"])
+    rc = main([str(svg_path), "-o", str(out_path), "--op", "profile", "--tool", "0.25", "--unit", "in"])
 
     assert rc == 0
     assert out_path.exists()
@@ -53,3 +53,33 @@ def test_cli_empty_svg_returns_error(tmp_path):
     p.write_text('<svg width="72" height="72"></svg>', encoding="utf-8")
     rc = main([str(p), "-o", str(tmp_path / "out.gcode")])
     assert rc != 0
+
+
+def test_cli_defaults_to_mm_with_the_apps_parameters(tmp_path):
+    svg, out = _write_svg(tmp_path), tmp_path / "out.gcode"
+    assert main([str(svg), "-o", str(out)]) == 0
+    text = out.read_text()
+    assert "G21 G90 G40" in text
+    assert "G0 Z15" in text and "G1 Z-1.5 F800" in text and "F1500" in text
+    assert "G1 Z-10 F800" in text and "Z-11" not in text
+
+    assert main([str(svg), "-o", str(out), "--depth", "-3", "--feed", "900"]) == 0
+    text = out.read_text()
+    assert "G1 Z-3 F800" in text and "F900" in text and "F1500" not in text
+
+
+def test_cli_inches_and_inch_projects(tmp_path):
+    from makercam.document import Document
+    from makercam.io import parse_svg, save_project
+    svg, out = _write_svg(tmp_path), tmp_path / "out.gcode"
+    assert main([str(svg), "-o", str(out), "--unit", "in"]) == 0
+    text = out.read_text()
+    assert "G20 G90 G40" in text and "F30" in text and "G1 Z-0.76 F10" in text
+
+    doc = Document(unit="in")
+    doc.add_svg_paths(parse_svg(SVG))
+    project = tmp_path / "project.svg"
+    save_project(doc, str(project))
+    assert main([str(project), "-o", str(out), "--op", "profile"]) == 0
+    text = out.read_text()
+    assert "G20 G90 G40" in text and "G1 Z-0.76 F10" in text

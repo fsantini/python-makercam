@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout,
 )
 
-from ..cam.params import CutParams
+from ..cam.params import CutParams, default_params
 from ..toolbase import Tool, ToolLibrary, apply_tool, tool_from_params
 from ..units import convert_params, conversion_factor
 from .widgets import length_spin, percent_spin, rate_spin
@@ -62,28 +62,6 @@ OP_FIELDS: dict[str, list[tuple[str, str, str]]] = {
 # fields that a library tool provides
 TOOL_FIELDS = ("tooldiameter", "feedrate", "plungerate", "stepover", "stepdown",
                "safetyheight")
-
-
-def default_params(op: str, unit: str, name: str = "") -> CutParams:
-    """AS3 dialog defaults (Main.as menuSelect) in ``unit``."""
-    inch = unit == "in"
-    tool = 0.125 if inch else 5.0
-    return CutParams(
-        safetyheight=0.125 if inch else 15.0,
-        stocksurface=0.0,
-        targetdepth=-0.76 if inch else -10.0,
-        stepdown=0.03125 if inch else 1.5,
-        stepover=0.4,
-        feedrate=30.0 if inch else 1500.0,
-        plungerate=10.0 if inch else 800.0,
-        tooldiameter=tool,
-        roughingclearance=0.0,
-        outside=True,
-        center=True,
-        spacing=tool * 2,
-        dir=1,
-        name=name or op,
-    )
 
 
 def rescale_params(params: CutParams, from_unit: str, to_unit: str) -> CutParams:

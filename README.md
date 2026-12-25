@@ -70,7 +70,10 @@ Sketch S, Pan H, Tabs T; zoom +/-/0), command bar (New/Open/Save, Undo/Redo, Ins
 shapes, Profile/Pocket/Follow/Drill, Tabs, Nest, Tool library, **Export G-code**
 Ctrl+E, Simulate, in/mm toggle, snap, cut width, theme) and docks for Toolpaths
 (multi-select, eye toggle, edit/duplicate/reorder/delete), Properties (X/Y/W/H of the
-selection, or document info + quick preferences) and Simulation.
+selection, or document info + quick preferences).
+
+Simulate opens a separate 3D window, which also runs on its own as a G-code
+viewer: `makercam-viewer [file.nc]` / `python -m makercam.app.viewer [file.nc]`.
 Menus cover all AS3 items (File/Edit/Insert/CAM/Nesting/View), plus Import SVG,
 Open Recent, Save As (project SVG), export selection as SVG, background image.
 CAM dialogs show only each operation's AS3 fields with AS3 defaults per unit.
