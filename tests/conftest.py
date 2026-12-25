@@ -1,6 +1,8 @@
 import os
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Not setdefault: a desktop session may export e.g. "xcb", and on a real screen
+# the user's mouse and window manager interfere with the tests.
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 import pytest
 

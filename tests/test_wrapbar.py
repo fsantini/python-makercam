@@ -31,14 +31,15 @@ def test_no_button_hidden_at_any_size(window, qapp, size):
 
 
 def test_command_bar_wraps_and_palette_adds_columns(window, qapp):
+    wide = (2400, 860)      # one row fits with any font
     window.show()
-    window.resize(1400, 860)
+    window.resize(*wide)
     _settle(qapp)
     one_row, one_col = window.command_bar.height(), window.tool_palette.width()
     window.resize(620, 420)
     _settle(qapp)
     assert window.command_bar.height() > one_row * 1.5
     assert window.tool_palette.width() > one_col * 1.5
-    window.resize(1400, 860)
+    window.resize(*wide)
     _settle(qapp)
     assert window.command_bar.height() == one_row
