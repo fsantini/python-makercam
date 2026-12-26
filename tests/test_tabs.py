@@ -1,13 +1,13 @@
 import math
 import re
 
-from makercam.cam import CutParams, profile
-from makercam.cam.loops import Loop, Tab
-from makercam.cam.params import GcodeConfig
-from makercam.cam.tabs import process_tabs, point_at_length, closest_length, loop_length
-from makercam.geometry.segments import CircularArc, Line
-from makercam.geometry.vec import Vec2
-from makercam.postprocess import process
+from snakekam.cam import CutParams, profile
+from snakekam.cam.loops import Loop, Tab
+from snakekam.cam.params import GcodeConfig
+from snakekam.cam.tabs import process_tabs, point_at_length, closest_length, loop_length
+from snakekam.geometry.segments import CircularArc, Line
+from snakekam.geometry.vec import Vec2
+from snakekam.postprocess import process
 from tests._helpers import square
 
 

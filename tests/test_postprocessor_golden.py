@@ -6,11 +6,11 @@ port's output diverges from the AS3 semantics, this fails.  Do not regenerate
 it from the implementation — that would defeat its purpose.
 """
 
-from makercam.geometry.segments import Line
-from makercam.geometry.vec import Vec2
-from makercam.cam.loops import Loop, CutResult
-from makercam.cam.params import GcodeConfig
-from makercam.postprocess import process, to_fixed, fmt
+from snakekam.geometry.segments import Line
+from snakekam.geometry.vec import Vec2
+from snakekam.cam.loops import Loop, CutResult
+from snakekam.cam.params import GcodeConfig
+from snakekam.postprocess import process, to_fixed, fmt
 
 
 def _square_profile_cut() -> CutResult:

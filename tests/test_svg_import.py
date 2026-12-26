@@ -1,11 +1,11 @@
-"""Tests for makercam.io.svg_import (see CONTRACTS.md #1, #2, #6)."""
+"""Tests for snakekam.io.svg_import (see CONTRACTS.md #1, #2, #6)."""
 
 import math
 
 import pytest
 
-from makercam.io.svg_import import parse_svg
-from makercam.geometry.segments import CircularArc, CubicBezier
+from snakekam.io.svg_import import parse_svg
+from snakekam.geometry.segments import CircularArc, CubicBezier
 
 TOL = 0.001
 

@@ -11,11 +11,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt  # noqa: E402
 
-from makercam.cam.params import CutParams  # noqa: E402
-from makercam.document import Document  # noqa: E402
-from makercam.geometry.segments import CubicBezier, Line  # noqa: E402
-from makercam.geometry.path import Path  # noqa: E402
-from makercam.geometry.vec import Vec2  # noqa: E402
+from snakekam.cam.params import CutParams  # noqa: E402
+from snakekam.document import Document  # noqa: E402
+from snakekam.geometry.segments import CubicBezier, Line  # noqa: E402
+from snakekam.geometry.path import Path  # noqa: E402
+from snakekam.geometry.vec import Vec2  # noqa: E402
 from tests._helpers import square  # noqa: E402
 from tests.test_canvas import Rig, app  # noqa: E402,F401
 

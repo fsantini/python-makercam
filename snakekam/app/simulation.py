@@ -1,6 +1,6 @@
 """Pure (Qt-free) tool-movement simulation model.
 
-Built on top of :mod:`makercam.postprocess.simulate`'s ``Program``/``Move``.
+Built on top of :mod:`snakekam.postprocess.simulate`'s ``Program``/``Move``.
 Precomputes cumulative arc length and machine time across the whole program
 and answers "where is the tool at distance d along the program" and "how far
 has it got after t seconds" — what the transport UI (play/pause/scrub) needs on

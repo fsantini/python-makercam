@@ -7,15 +7,15 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from makercam.cam.params import CutParams  # noqa: E402
-from makercam.io import parse_svg  # noqa: E402
+from snakekam.cam.params import CutParams  # noqa: E402
+from snakekam.io import parse_svg  # noqa: E402
 
 SVG_TWO = ('<svg width="144" height="72"><rect x="0" y="0" width="72" height="72"/>'
            '<rect x="72" y="0" width="72" height="72"/></svg>')
 
 
 def test_window_builds_with_docks_and_palette(window):
-    assert window.windowTitle().startswith("MakerCAM — Untitled")
+    assert window.windowTitle().startswith("SnakeKAM — Untitled")
     assert window.toolpath_panel.windowTitle() == "Toolpaths"
     assert window.properties_panel.windowTitle() == "Properties"
     assert window.viewer is None

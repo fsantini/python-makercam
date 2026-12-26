@@ -8,8 +8,8 @@ emits G-code from the loop segment lists.
 
 Segment coordinates are **local** (Y-up); the post-processor applies
 ``x+docx`` / ``y-docy`` and any cm->mm scaling.  Reuse the geometry
-:class:`~makercam.geometry.segments.Line` and
-:class:`~makercam.geometry.segments.CircularArc` types as loop segments — the
+:class:`~snakekam.geometry.segments.Line` and
+:class:`~snakekam.geometry.segments.CircularArc` types as loop segments — the
 post-processor keys on ``isinstance(seg, CircularArc)`` to emit arcs.
 
 Do not change these shapes without updating the post-processor; this module is

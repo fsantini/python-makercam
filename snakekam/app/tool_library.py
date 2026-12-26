@@ -1,4 +1,4 @@
-"""Tool library editor dialog (new feature; model in :mod:`makercam.toolbase`)."""
+"""Tool library editor dialog (new feature; model in :mod:`snakekam.toolbase`)."""
 
 from __future__ import annotations
 

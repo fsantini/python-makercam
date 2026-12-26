@@ -1,6 +1,6 @@
-from makercam.geometry.path import Path
-from makercam.geometry.segments import Line
-from makercam.geometry.vec import Vec2
+from snakekam.geometry.path import Path
+from snakekam.geometry.segments import Line
+from snakekam.geometry.vec import Vec2
 
 
 def square(x0=0.0, y0=0.0, size=1.0, closed=True) -> Path:

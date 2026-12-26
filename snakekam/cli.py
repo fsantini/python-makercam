@@ -1,7 +1,7 @@
 """Headless CLI: SVG -> G-code.
 
 Usage:
-    makercam input.svg -o out.gcode --op profile --tool 3 --depth -5
+    snakekam input.svg -o out.gcode --op profile --tool 3 --depth -5
 """
 
 from __future__ import annotations
@@ -19,14 +19,14 @@ _OPS = ("profile", "pocket", "follow", "drill")
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="makercam",
+        prog="snakekam",
         description="Convert an SVG file to CNC G-code toolpaths.",
     )
     parser.add_argument("input", help="input SVG file")
     parser.add_argument("-o", "--output", help="output G-code file (default: stdout)")
     parser.add_argument("--op", choices=list(_OPS), default=None,
                          help="CAM operation to run over all paths (default: profile). "
-                              "Omit for a MakerCAM project file to emit its saved toolpaths")
+                              "Omit for a SnakeKAM project file to emit its saved toolpaths")
     parser.add_argument("--list", action="store_true",
                          help="list the toolpaths stored in a project file and exit")
     # None = the app's default for the document unit (see cam.params.default_params)
@@ -68,10 +68,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         doc = load_project(args.input, unit=args.unit, import_dpi=args.dpi)
     except OSError as exc:
-        print(f"makercam: could not read '{args.input}': {exc}", file=sys.stderr)
+        print(f"snakekam: could not read '{args.input}': {exc}", file=sys.stderr)
         return 1
     except Exception as exc:  # malformed XML etc.
-        print(f"makercam: could not parse '{args.input}': {exc}", file=sys.stderr)
+        print(f"snakekam: could not parse '{args.input}': {exc}", file=sys.stderr)
         return 1
 
     if args.list:
@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if not doc.path_ids():
-        print(f"makercam: no drawable paths found in '{args.input}'", file=sys.stderr)
+        print(f"snakekam: no drawable paths found in '{args.input}'", file=sys.stderr)
         return 1
 
     use_saved = args.op is None and bool(doc.toolpaths)
@@ -119,16 +119,16 @@ def main(argv: list[str] | None = None) -> int:
         gcode = doc.to_gcode()
 
     if gcode is None:
-        print("makercam: G-code generation produced no output", file=sys.stderr)
+        print("snakekam: G-code generation produced no output", file=sys.stderr)
         return 1
 
     if args.output:
         with open(args.output, "w", newline="", encoding="utf-8") as f:
             f.write(gcode)
-        print(f"makercam: wrote '{args.output}'", file=sys.stderr)
+        print(f"snakekam: wrote '{args.output}'", file=sys.stderr)
     else:
         sys.stdout.buffer.write(gcode.encode("utf-8"))
-        print("makercam: wrote G-code to stdout", file=sys.stderr)
+        print("snakekam: wrote G-code to stdout", file=sys.stderr)
 
     return 0
 

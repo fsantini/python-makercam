@@ -6,10 +6,10 @@ import pytest
 from shapely.geometry import Polygon
 from shapely import affinity
 
-from makercam.geometry import Path, Line, Vec2
-from makercam.cam.params import CutParams
-from makercam.document import Document
-from makercam import nest as N
+from snakekam.geometry import Path, Line, Vec2
+from snakekam.cam.params import CutParams
+from snakekam.document import Document
+from snakekam import nest as N
 
 
 def rect(w, h, x=0.0, y=0.0):

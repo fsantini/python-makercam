@@ -1,6 +1,6 @@
-# MakerCAM user manual
+# SnakeKAM user manual
 
-MakerCAM turns 2D vector drawings into **G-code** for hobby CNC routers
+SnakeKAM turns 2D vector drawings into **G-code** for hobby CNC routers
 (GRBL, Shapeoko, Mach and similar). You draw or import outlines, create
 **toolpaths** (profile, pocket, follow path, drill) for them, check the result
 with the built-in simulation, and export a G-code file for your machine.
@@ -38,15 +38,15 @@ G2/G3 arc output and a modern dark/light interface.
 
 ## 1. Installing and starting
 
-MakerCAM needs Python 3.10 or newer.
+SnakeKAM needs Python 3.10 or newer.
 
 ```bash
 cd python-makercam
 python -m venv venv && source venv/bin/activate
 pip install -e .
-makercam-gui                 # or: python -m makercam.app
-makercam-gui design.svg      # open a file directly
-makercam-viewer part.nc      # only the 3D G-code viewer (section 14)
+snakekam-gui                 # or: python -m snakekam.app
+snakekam-gui design.svg      # open a file directly
+snakekam-viewer part.nc      # only the 3D G-code viewer (section 14)
 ```
 
 All dependencies (PySide6, pyclipper, shapely, svgelements, numpy) are
@@ -100,7 +100,7 @@ and theme are remembered between sessions.
 | Command | What it does |
 |---|---|
 | **File → New** (`Ctrl+N`) | Empty document (asks to save unsaved changes). |
-| **File → Open…** (`Ctrl+O`) | Opens a MakerCAM project, or any SVG as a new document. |
+| **File → Open…** (`Ctrl+O`) | Opens a SnakeKAM project, or any SVG as a new document. |
 | **File → Import SVG…** (`Ctrl+I`) | Adds an SVG's paths to the current document (one undo step). |
 | **File → Open Recent** | Recently opened projects. |
 | **File → Save / Save As…** (`Ctrl+S` / `Ctrl+Shift+S`) | Saves a **project**. |
@@ -281,9 +281,9 @@ Only passes deeper than the top of a tab lift over it.
 
 **CAM → Tool library…** (or the wrench button) manages your cutters. The
 library is shared by all your projects and stored in
-`~/.config/makercam/tools.json` (Windows: `%APPDATA%\makercam\tools.json`,
-macOS: `~/Library/Application Support/makercam/tools.json`). Set the
-`MAKERCAM_TOOLS` environment variable to use another file.
+`~/.config/snakekam/tools.json` (Windows: `%APPDATA%\snakekam\tools.json`,
+macOS: `~/Library/Application Support/snakekam/tools.json`). Set the
+`SNAKEKAM_TOOLS` environment variable to use another file.
 
 Each tool has a name, kind (end mill, drill, V-bit…), flutes, notes, and:
 
@@ -394,7 +394,7 @@ updates and rewinds.
 The same window works as a standalone G-code viewer:
 
 ```bash
-makercam-viewer part.nc      # or: python -m makercam.app.viewer part.nc
+snakekam-viewer part.nc      # or: python -m snakekam.app.viewer part.nc
 ```
 
 Use **Open…** (`Ctrl+O`) or drop a file on the window to show another file, and
@@ -452,13 +452,13 @@ origin and is saved with the project (as a link to the image file).
 
 ## 18. Command-line use
 
-The `makercam` command generates G-code without the window:
+The `snakekam` command generates G-code without the window:
 
 ```bash
-makercam design.svg --op profile -o design.gcode    # one operation on all paths
-makercam project.svg -o project.gcode               # a saved project: its own toolpaths
-makercam project.svg --list                         # list a project's toolpaths
-makercam --help                                     # all options (tool, depth, feeds, unit, dpi, ...)
+snakekam design.svg --op profile -o design.gcode    # one operation on all paths
+snakekam project.svg -o project.gcode               # a saved project: its own toolpaths
+snakekam project.svg --list                         # list a project's toolpaths
+snakekam --help                                     # all options (tool, depth, feeds, unit, dpi, ...)
 ```
 
 Values are in millimetres unless you give `--unit in`; a saved project keeps its

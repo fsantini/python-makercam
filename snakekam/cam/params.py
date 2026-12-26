@@ -1,6 +1,6 @@
 """Cut parameters and G-code output configuration.
 
-Unit model (see CONTRACTS.md §2 — MakerCAM-Python is unit-explicit):
+Unit model (see CONTRACTS.md §2 — SnakeKAM-Python is unit-explicit):
   * The document works natively in one unit, ``"in"`` or ``"mm"``.  ALL geometry
     and parameters are already in that unit; the post-processor emits them
     **verbatim** (rounded to :attr:`GcodeConfig.precision`) and only picks the

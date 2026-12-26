@@ -1,8 +1,8 @@
 """CAM layer: cut parameters, the loop-tree interface, and cut operations.
 
-The loop-tree (:mod:`makercam.cam.loops`) is the **contract** between the CAM
+The loop-tree (:mod:`snakekam.cam.loops`) is the **contract** between the CAM
 offset code and the G-code post-processor.  CAM operations produce
-:class:`~makercam.cam.loops.CutResult` objects; the post-processor consumes
+:class:`~snakekam.cam.loops.CutResult` objects; the post-processor consumes
 them and emits nothing else.  Keep the two in sync via this module only.
 """
 

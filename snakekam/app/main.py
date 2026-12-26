@@ -1,6 +1,6 @@
-"""MakerCAM main window (the "shell").
+"""SnakeKAM main window (the "shell").
 
-Owns the :class:`~makercam.document.Document`, the canvas, menus/toolbars/docks
+Owns the :class:`~snakekam.document.Document`, the canvas, menus/toolbars/docks
 and all dialogs.  Every document change goes through the Document API; after a
 change the window refreshes the canvas and panels (CONTRACTS §6b).
 """
@@ -26,7 +26,7 @@ from ..io.project import NS as PROJECT_NS
 from ..toolbase import ToolLibrary, default_tools
 from ..units import conversion_factor, convert_params
 from . import icons, theme
-from .canvas import MakerCamCanvas
+from .canvas import SnakeKamCanvas
 from .dialogs import (BackgroundDialog, BatchDialog, ExportGcodeDialog, NestDialog,
                       NestProgressDialog, PreferencesDialog, RotateDialog, ScaleDialog,
                       ShapeDialog, SHAPE_KINDS, SHAPE_TITLES, SkewDialog, TabsDialog,
@@ -39,7 +39,7 @@ from .viewer import GcodeViewer
 from .wrapbar import WrapToolBar
 
 MAX_RECENT = 8
-FILE_FILTER = "MakerCAM projects and SVG (*.svg);;All files (*)"
+FILE_FILTER = "SnakeKAM projects and SVG (*.svg);;All files (*)"
 TOOLS = (("select", "Select", "V", "Select and move paths"),
          ("node", "Node", "A", "Edit nodes and handles"),
          ("pen", "Pen", "P", "Draw bezier paths"),
@@ -58,7 +58,7 @@ class MainWindow(QMainWindow):
     def __init__(self, doc: Document | None = None, library: ToolLibrary | None = None,
                  settings: QSettings | None = None):
         super().__init__()
-        self.settings = settings or QSettings("MakerCAM", "MakerCAM")
+        self.settings = settings or QSettings("SnakeKAM", "SnakeKAM")
         self.doc = doc or Document(unit="mm", import_dpi=96.0)
         self.current_file: str | None = None
         self._last_params: dict[str, CutParams] = {}
@@ -75,11 +75,11 @@ class MainWindow(QMainWindow):
         self._background: dict | None = None
         self.tool_library = library if library is not None else self._load_library()
 
-        self.setWindowTitle("MakerCAM")
+        self.setWindowTitle("SnakeKAM")
         self.resize(1360, 860)
         self.setDockNestingEnabled(True)
 
-        self.canvas = MakerCamCanvas(self.doc, self)
+        self.canvas = SnakeKamCanvas(self.doc, self)
         self.setCentralWidget(self.canvas)
 
         self.toolpath_panel = ToolpathPanel(self)
@@ -496,7 +496,7 @@ class MainWindow(QMainWindow):
         self.unit_label.setText(self.doc.unit)
 
     def _update_title(self) -> None:
-        self.setWindowTitle(f"MakerCAM — {file_name_of(self.current_file)}[*]")
+        self.setWindowTitle(f"SnakeKAM — {file_name_of(self.current_file)}[*]")
         self.setWindowModified(bool(self.doc.modified))
 
     def _sync_unit_widgets(self) -> None:
@@ -548,7 +548,7 @@ class MainWindow(QMainWindow):
             p.refresh_icons()
 
     # ------------------------------------------------------------- messages
-    def _error(self, text: str, title: str = "MakerCAM") -> None:
+    def _error(self, text: str, title: str = "SnakeKAM") -> None:
         QMessageBox.warning(self, title, text)
 
     def _info(self, text: str, ms: int = 5000) -> None:
@@ -650,7 +650,7 @@ class MainWindow(QMainWindow):
     def save_as(self) -> bool:
         default = self.current_file or "untitled.svg"
         path, _ = QFileDialog.getSaveFileName(self, "Save project", default,
-                                              "MakerCAM project (*.svg)")
+                                              "SnakeKAM project (*.svg)")
         if not path:
             return False
         if not os.path.splitext(path)[1]:
@@ -1159,9 +1159,9 @@ class MainWindow(QMainWindow):
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv if argv is None else argv)
     app = QApplication.instance() or QApplication(argv)
-    app.setApplicationName("MakerCAM")
-    app.setOrganizationName("MakerCAM")
-    settings = QSettings("MakerCAM", "MakerCAM")
+    app.setApplicationName("SnakeKAM")
+    app.setOrganizationName("SnakeKAM")
+    settings = QSettings("SnakeKAM", "SnakeKAM")
     theme.apply(app, str(settings.value("theme", "dark")))
     window = MainWindow(settings=settings)
     window.show()

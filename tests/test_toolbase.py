@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from makercam.cam.params import CutParams
-from makercam.document import Document
-from makercam.toolbase import (Tool, ToolLibrary, apply_tool, default_tools,
+from snakekam.cam.params import CutParams
+from snakekam.document import Document
+from snakekam.toolbase import (Tool, ToolLibrary, apply_tool, default_tools,
                                tool_from_params)
 
 
@@ -30,7 +30,7 @@ def test_corrupt_file_raises(tmp_path):
 
 
 def test_env_override(tmp_path, monkeypatch):
-    monkeypatch.setenv("MAKERCAM_TOOLS", str(tmp_path / "x.json"))
+    monkeypatch.setenv("SNAKEKAM_TOOLS", str(tmp_path / "x.json"))
     lib = ToolLibrary.load()
     assert lib.path == tmp_path / "x.json"
 
@@ -53,7 +53,7 @@ def test_per_toolpath_override_does_not_touch_library():
     lib = ToolLibrary(default_tools())
     tool = lib.tools[0]
     doc = Document()
-    from makercam.geometry.shapes import rectangle
+    from snakekam.geometry.shapes import rectangle
     ids = doc.add_paths([rectangle(2, 2)])
     params = apply_tool(CutParams(name="p"), tool, doc.unit)
     tp = doc.generate("profile", params, ids)

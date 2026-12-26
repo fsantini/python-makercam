@@ -1,4 +1,4 @@
-"""MakerCAM — Python port of the MakerCAM/PartKAM Flash CAM application.
+"""SnakeKAM — Python port of the MakerCAM/PartKAM Flash CAM application.
 
 Pipeline:  SVG import -> Path model -> CAM operations -> G-code.
 

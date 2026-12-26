@@ -3,7 +3,7 @@ requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "makercam"
+name = "snakekam"
 version = "0.1.0"
 description = "Python port of MakerCAM/PartKAM — SVG vector art to CNC G-code toolpaths"
 readme = "README.md"
@@ -22,15 +22,15 @@ dependencies = [
 dev = ["pytest>=7.0"]
 
 [project.gui-scripts]
-makercam-gui = "makercam.app.main:main"
-makercam-viewer = "makercam.app.viewer:main"
+snakekam-gui = "snakekam.app.main:main"
+snakekam-viewer = "snakekam.app.viewer:main"
 
 [project.scripts]
-makercam = "makercam.cli:main"
+snakekam = "snakekam.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["makercam*"]
+include = ["snakekam*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

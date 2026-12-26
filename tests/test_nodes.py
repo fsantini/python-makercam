@@ -1,7 +1,7 @@
 import math
 import pytest
-from makercam.geometry import Path, Line, QuadBezier, CubicBezier, CircularArc, Vec2, shapes
-from makercam.geometry import nodes as N
+from snakekam.geometry import Path, Line, QuadBezier, CubicBezier, CircularArc, Vec2, shapes
+from snakekam.geometry import nodes as N
 
 def tri(open_=False):
     segs = [Line(Vec2(0, 0), Vec2(4, 0)), Line(Vec2(4, 0), Vec2(4, 3)), Line(Vec2(4, 3), Vec2(0, 0))]

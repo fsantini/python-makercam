@@ -5,7 +5,7 @@ that output is the spec:
 
   * X = p.x + docx ; Y = p.y - docy  (world transform, Y not negated)
   * unit only selects the header word (G20 inch / G21 mm); coordinates are
-    emitted verbatim in the document unit (MakerCAM-Python is mm-native; the
+    emitted verbatim in the document unit (SnakeKAM-Python is mm-native; the
     AS3 cm->mm x10 hack is intentionally gone)
   * arc I/J are relative to the segment start (center - p1)
   * G2 for clockwise, G3 for counter-clockwise (by signed sweep angle)

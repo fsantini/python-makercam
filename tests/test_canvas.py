@@ -14,10 +14,10 @@ from PySide6.QtGui import QImage, QMouseEvent, QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from makercam.cam.params import CutParams  # noqa: E402
-from makercam.document import Document  # noqa: E402
-from makercam.app import theme  # noqa: E402
-from makercam.app.canvas import MakerCamCanvas  # noqa: E402
+from snakekam.cam.params import CutParams  # noqa: E402
+from snakekam.document import Document  # noqa: E402
+from snakekam.app import theme  # noqa: E402
+from snakekam.app.canvas import SnakeKamCanvas  # noqa: E402
 from tests._helpers import square  # noqa: E402
 
 
@@ -29,7 +29,7 @@ def app():
 class Rig:
     def __init__(self, doc):
         self.doc = doc
-        self.c = MakerCamCanvas(doc)
+        self.c = SnakeKamCanvas(doc)
         self.c.resize(800, 600)
         self.c.show()
         QApplication.processEvents()
@@ -226,12 +226,12 @@ def test_tab_add_drag_delete(app):
 
 def test_tab_drag_merge(app):
     doc, tp = _profile_doc()
-    from makercam.document import TabSpec
+    from snakekam.document import TabSpec
     doc.set_tabs(tp, 0, [TabSpec(1.0, 0.5, 0.1), TabSpec(3.0, 0.5, 0.1)])
     r = Rig(doc)
     r.c.set_tool("tab")
     loop = tp.result.rootpath.get_children()[0]
-    from makercam.cam.tabs import point_at_length
+    from snakekam.cam.tabs import point_at_length
     a, _ = point_at_length(loop, 3.25)
     b, _ = point_at_length(loop, 1.25)
     n_undo = len(doc._undo)

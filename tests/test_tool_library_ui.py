@@ -1,4 +1,4 @@
-"""Tool library editor dialog + window integration (isolated $MAKERCAM_TOOLS)."""
+"""Tool library editor dialog + window integration (isolated $SNAKEKAM_TOOLS)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ pytest.importorskip("PySide6")
 
 from PySide6.QtWidgets import QDialog  # noqa: E402
 
-from makercam.app.tool_library import ToolLibraryDialog  # noqa: E402
-from makercam.toolbase import Tool, ToolLibrary  # noqa: E402
+from snakekam.app.tool_library import ToolLibraryDialog  # noqa: E402
+from snakekam.toolbase import Tool, ToolLibrary  # noqa: E402
 
 
 @pytest.fixture
@@ -55,7 +55,7 @@ def test_editor_cancel_leaves_library(qapp, lib):
 
 
 def test_import_from_toolpath(window, accept_dialogs):
-    from makercam.geometry import shapes
+    from snakekam.geometry import shapes
     window.doc.add_paths([shapes.rectangle(2, 2)])
     tp = window.run_cam_op("profile")
     d = ToolLibraryDialog(window.tool_library, "in", window.doc.toolpaths)
@@ -76,10 +76,10 @@ def test_window_loads_library_and_edits(window, monkeypatch, tmp_path):
 
 def test_corrupt_library_reported_not_overwritten(qapp, tmp_path, monkeypatch, messages):
     from PySide6.QtCore import QSettings
-    from makercam.app.main import MainWindow
+    from snakekam.app.main import MainWindow
     bad = tmp_path / "tools.json"
     bad.write_text("{not json")
-    monkeypatch.setenv("MAKERCAM_TOOLS", str(bad))
+    monkeypatch.setenv("SNAKEKAM_TOOLS", str(bad))
     w = MainWindow(settings=QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat))
     assert messages and "Tool library" in messages[-1][1]
     assert w.tool_library.path != bad and bad.read_text() == "{not json"
@@ -88,7 +88,7 @@ def test_corrupt_library_reported_not_overwritten(qapp, tmp_path, monkeypatch, m
 
 
 def test_tool_applied_through_window_flow(window, monkeypatch):
-    from makercam.geometry import shapes
+    from snakekam.geometry import shapes
     window.doc.add_paths([shapes.rectangle(2, 2)])
     tool = window.tool_library.tools[0]
 

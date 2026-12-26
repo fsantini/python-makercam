@@ -8,13 +8,13 @@ pytest.importorskip("PySide6")
 
 from PySide6.QtWidgets import QComboBox  # noqa: E402
 
-from makercam.app.dialogs import (BackgroundDialog, BatchDialog, ExportGcodeDialog,  # noqa: E402
+from snakekam.app.dialogs import (BackgroundDialog, BatchDialog, ExportGcodeDialog,  # noqa: E402
                                   ShapeDialog, TabsDialog)
-from makercam.app.params_dialog import (CutParamsDialog, OP_FIELDS, OPS,  # noqa: E402
+from snakekam.app.params_dialog import (CutParamsDialog, OP_FIELDS, OPS,  # noqa: E402
                                         default_params)
-from makercam.cam.params import CutParams  # noqa: E402
-from makercam.geometry import shapes  # noqa: E402
-from makercam.toolbase import Tool, ToolLibrary  # noqa: E402
+from snakekam.cam.params import CutParams  # noqa: E402
+from snakekam.geometry import shapes  # noqa: E402
+from snakekam.toolbase import Tool, ToolLibrary  # noqa: E402
 
 
 @pytest.fixture

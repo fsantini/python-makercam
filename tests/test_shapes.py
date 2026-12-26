@@ -1,6 +1,6 @@
 import math
 import pytest
-from makercam.geometry import shapes, CircularArc, CubicBezier, Line
+from snakekam.geometry import shapes, CircularArc, CubicBezier, Line
 
 def approx_b(b, exp, tol=1e-2):
     return all(abs(x - y) < tol for x, y in zip(b, exp))
@@ -13,7 +13,7 @@ def test_circle():
     for a, b in zip(p.segments, p.segments[1:] + p.segments[:1]):
         assert (a.p2.x, a.p2.y) == (b.p1.x, b.p1.y)
     # CCW: sweep positive from first quarter
-    from makercam.geometry import Vec2, get_angle
+    from snakekam.geometry import Vec2, get_angle
     s = p.segments[0]
     assert get_angle(s.p1 - s.center, s.p2 - s.center) > 0
 

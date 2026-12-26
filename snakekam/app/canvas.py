@@ -1,9 +1,9 @@
 """The interactive drawing canvas (CONTRACTS §1, §5d, §6b).
 
-``MakerCamCanvas`` is a ``QGraphicsView`` over a ``QGraphicsScene`` whose items
+``SnakeKamCanvas`` is a ``QGraphicsView`` over a ``QGraphicsScene`` whose items
 live in **document (Y-up) coordinates**; the view transform ``scale(z, -z)`` is
 the ONE place Y is flipped.  The canvas never owns geometry: it renders a
-:class:`~makercam.document.Document` and performs edits through the Document
+:class:`~snakekam.document.Document` and performs edits through the Document
 API (checkpoint at gesture start, ``record=False`` while dragging, commit on
 release).
 
@@ -195,7 +195,7 @@ class _TpRecord:
 
 
 # ---------------------------------------------------------------------------
-class MakerCamCanvas(QGraphicsView):
+class SnakeKamCanvas(QGraphicsView):
     selectionChanged = Signal()
     documentEdited = Signal(str)
     cursorMoved = Signal(float, float)

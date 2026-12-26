@@ -1,5 +1,5 @@
 """3D tool-path view: an orbit camera and an OpenGL widget that draws a
-:class:`~makercam.app.simulation.Simulation`.
+:class:`~snakekam.app.simulation.Simulation`.
 
 The whole path is uploaded once; each vertex carries its distance along the
 program, and the shader colors it as done or pending by comparing that with the

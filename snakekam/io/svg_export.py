@@ -39,7 +39,7 @@ def path_to_d(path: Path) -> tuple[str, list[tuple[float, float, float]]]:
     """SVG ``d`` string (local coords, Y flipped) and the exact arc data.
 
     The arc list holds ``(cx, cy, signed_radius)`` in the *internal* frame for
-    every ``A`` command in order, so that a MakerCAM reader can restore arcs
+    every ``A`` command in order, so that a SnakeKAM reader can restore arcs
     bit-exactly (SVG's endpoint parametrisation is ill-conditioned).
     """
     out: list[str] = []
@@ -101,7 +101,7 @@ def path_element(path: Path, pid: str, origin: tuple[float, float], unit: str,
     if extra:
         attrs += " " + extra
     if with_arcs and arcs:
-        attrs += " makercam:arcs='" + ";".join(
+        attrs += " snakekam:arcs='" + ";".join(
             f"{fmt(a)},{fmt(b)},{fmt(c)}" for a, b, c in arcs) + "'"
     return f"<path {attrs} d='{d}'/>"
 

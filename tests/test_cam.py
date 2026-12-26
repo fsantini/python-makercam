@@ -1,4 +1,4 @@
-"""Tests for makercam.cam.ops — profile/pocket/follow/drill.
+"""Tests for snakekam.cam.ops — profile/pocket/follow/drill.
 
 See CONTRACTS.md §5: the pyclipper offset<->winding sign convention is pinned
 here first (unit test on offset_polygon), then relied on by the integration
@@ -7,12 +7,12 @@ tests below.
 
 import math
 
-from makercam.geometry.path import Path
-from makercam.geometry.segments import Line
-from makercam.geometry.vec import Vec2
-from makercam.cam.params import CutParams, GcodeConfig
-from makercam.cam.ops import profile, pocket, follow, drill, offset_polygon
-from makercam.postprocess import process
+from snakekam.geometry.path import Path
+from snakekam.geometry.segments import Line
+from snakekam.geometry.vec import Vec2
+from snakekam.cam.params import CutParams, GcodeConfig
+from snakekam.cam.ops import profile, pocket, follow, drill, offset_polygon
+from snakekam.postprocess import process
 
 
 def _square_path(x0=0.0, y0=0.0, size=1.0) -> Path:
@@ -202,8 +202,8 @@ def test_rectangle_profile_is_not_over_faceted():
     """Regression guard: a rectangle profile must not explode into thousands of
     micro-segments from unbounded pyclipper round-join faceting (arc_tolerance
     must track the geometry tolerance). See advisor review."""
-    from makercam.geometry import Path, Line, Vec2
-    from makercam.cam import profile, CutParams
+    from snakekam.geometry import Path, Line, Vec2
+    from snakekam.cam import profile, CutParams
 
     sq = [Line(Vec2(0, 0), Vec2(1, 0)), Line(Vec2(1, 0), Vec2(1, 1)),
           Line(Vec2(1, 1), Vec2(0, 1)), Line(Vec2(0, 1), Vec2(0, 0))]

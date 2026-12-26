@@ -8,8 +8,8 @@ pytest.importorskip("PySide6")
 
 from PySide6.QtCore import Qt  # noqa: E402
 
-from makercam.cam.params import CutParams  # noqa: E402
-from makercam.geometry import shapes  # noqa: E402
+from snakekam.cam.params import CutParams  # noqa: E402
+from snakekam.geometry import shapes  # noqa: E402
 
 
 @pytest.fixture
@@ -75,7 +75,7 @@ def test_buttons_emit_requests(win, monkeypatch):
 
 def test_double_click_edit_updates_params(win, monkeypatch):
     from PySide6.QtWidgets import QDialog
-    from makercam.app.params_dialog import CutParamsDialog
+    from snakekam.app.params_dialog import CutParamsDialog
     monkeypatch.setattr(QDialog, "exec", lambda self: (
         self.w["tooldiameter"].setValue(0.5), QDialog.Accepted)[1])
     win.toolpath_panel.itemDoubleClicked = None

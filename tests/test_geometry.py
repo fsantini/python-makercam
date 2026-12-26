@@ -2,9 +2,9 @@
 
 import math
 
-from makercam.geometry.vec import Vec2, get_angle, distance
-from makercam.geometry.segments import Line, QuadBezier, CubicBezier, CircularArc
-from makercam.geometry.path import Path
+from snakekam.geometry.vec import Vec2, get_angle, distance
+from snakekam.geometry.segments import Line, QuadBezier, CubicBezier, CircularArc
+from snakekam.geometry.path import Path
 
 
 def test_straight_quad_bezier_flattens_to_one_line():

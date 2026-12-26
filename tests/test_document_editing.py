@@ -4,11 +4,11 @@ import math
 
 import pytest
 
-from makercam.geometry import Path, Line, Vec2, CircularArc
-from makercam.geometry.transform import Affine, transform_path
-from makercam.geometry.edit import separate, reverse_path
-from makercam.cam.params import CutParams
-from makercam.document import Document, TabSpec
+from snakekam.geometry import Path, Line, Vec2, CircularArc
+from snakekam.geometry.transform import Affine, transform_path
+from snakekam.geometry.edit import separate, reverse_path
+from snakekam.cam.params import CutParams
+from snakekam.document import Document, TabSpec
 
 
 def _square(x=0.0, y=0.0, s=1.0) -> Path:

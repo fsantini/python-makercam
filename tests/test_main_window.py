@@ -8,8 +8,8 @@ pytest.importorskip("PySide6")
 
 from PySide6.QtWidgets import QDialog, QFileDialog  # noqa: E402
 
-from makercam.app.params_dialog import OPS  # noqa: E402
-from makercam.geometry import shapes  # noqa: E402
+from snakekam.app.params_dialog import OPS  # noqa: E402
+from snakekam.geometry import shapes  # noqa: E402
 
 
 def _highlight(canvas):
@@ -83,9 +83,9 @@ def test_cam_validation_messages(window, accept_dialogs, messages):
 
 
 def _open_path():
-    from makercam.geometry.path import Path
-    from makercam.geometry.segments import Line
-    from makercam.geometry.vec import Vec2
+    from snakekam.geometry.path import Path
+    from snakekam.geometry.segments import Line
+    from snakekam.geometry.vec import Vec2
     return Path(segments=[Line(Vec2(0, 0), Vec2(1, 1))], closed=False)
 
 
@@ -152,7 +152,7 @@ def test_properties_edit_moves_and_scales(window):
 
 
 def test_preferences_round_trip(window, accept_dialogs):
-    from makercam.app.dialogs import PreferencesDialog
+    from snakekam.app.dialogs import PreferencesDialog
     dlg = PreferencesDialog(window.doc, window)
     dlg.dpi.setValue(72)
     dlg.snap_grid.setChecked(True)
@@ -228,8 +228,8 @@ def test_confirm_on_unsaved_new(window, messages):
 
 def test_new_window_defaults_to_mm(qapp, tmp_path, monkeypatch, messages):
     from PySide6.QtCore import QRectF, QSettings
-    from makercam.app.main import MainWindow
-    monkeypatch.setenv("MAKERCAM_TOOLS", str(tmp_path / "tools.json"))
+    from snakekam.app.main import MainWindow
+    monkeypatch.setenv("SNAKEKAM_TOOLS", str(tmp_path / "tools.json"))
     w = MainWindow(settings=QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat))
     assert w.doc.unit == "mm" and w.unit_buttons["mm"].isChecked()
     assert w._default_params("profile").tooldiameter == 5.0
@@ -298,8 +298,8 @@ def test_tabs_batch_recalc(window, accept_dialogs, messages):
 def test_batch_applies_only_ticked_fields(window, monkeypatch):
     add_square(window)
     tp = window.run_cam_op.__self__.doc  # noqa: F841 (keep window used)
-    from makercam.app import main as m
-    from makercam.app.dialogs import BatchDialog
+    from snakekam.app import main as m
+    from snakekam.app.dialogs import BatchDialog
 
     def fake_exec(self):
         self.checks["feedrate"].setChecked(True)
@@ -333,7 +333,7 @@ def test_nest_boundary_messages_and_run(window, accept_dialogs, messages):
                                             group_profiles=False))
     # exec is patched to Accepted without running; run the worker path directly:
     assert res is None
-    from makercam.app.dialogs import NestProgressDialog
+    from snakekam.app.dialogs import NestProgressDialog
     dlg = NestProgressDialog(window.doc, dict(angles=1, gap=0.0, group_overlapping=False,
                                                group_profiles=False), window)
     dlg.worker.run()                       # synchronous
@@ -346,7 +346,7 @@ def test_nest_boundary_messages_and_run(window, accept_dialogs, messages):
 
 def test_nest_worker_thread(window, qapp):
     from PySide6.QtCore import QCoreApplication
-    from makercam.app.dialogs import NestWorker
+    from snakekam.app.dialogs import NestWorker
     board = add_square(window, 0, 0, 10.0, select=False)
     window.doc.set_nest_boundary(board)
     ids = [add_square(window, 20 + 3 * i, 0, 1.0, select=False) for i in range(2)]
@@ -363,7 +363,7 @@ def test_nest_worker_thread(window, qapp):
 
 
 def test_nest_error_reported(window, messages):
-    from makercam.app.dialogs import NestProgressDialog
+    from snakekam.app.dialogs import NestProgressDialog
     dlg = NestProgressDialog(window.doc, {}, window)
     dlg.worker.run()
     assert dlg.error and dlg.result is None
@@ -387,7 +387,7 @@ def test_simulation_flow(window, accept_dialogs):
 
 
 def test_theme_toggle(window):
-    from makercam.app import theme
+    from snakekam.app import theme
     window.toggle_theme()
     assert theme.current().name == "light"
     window.toggle_theme()

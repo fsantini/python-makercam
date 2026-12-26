@@ -4,10 +4,10 @@ import math
 
 import pytest
 
-from makercam.postprocess import parse_moves, RAPID, FEED, CW, CCW
-from makercam.geometry import Path, Line, Vec2
-from makercam.cam.params import CutParams
-from makercam.document import Document
+from snakekam.postprocess import parse_moves, RAPID, FEED, CW, CCW
+from snakekam.geometry import Path, Line, Vec2
+from snakekam.cam.params import CutParams
+from snakekam.document import Document
 
 
 def test_parse_square_profile_moves():

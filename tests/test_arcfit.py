@@ -1,12 +1,12 @@
 import math
 
-from makercam.cam import CutParams, profile, pocket
-from makercam.cam.arcfit import fit_arcs
-from makercam.cam.params import GcodeConfig
-from makercam.geometry.segments import CircularArc, Line
-from makercam.geometry.shapes import circle
-from makercam.geometry.vec import Vec2
-from makercam.postprocess import process
+from snakekam.cam import CutParams, profile, pocket
+from snakekam.cam.arcfit import fit_arcs
+from snakekam.cam.params import GcodeConfig
+from snakekam.geometry.segments import CircularArc, Line
+from snakekam.geometry.shapes import circle
+from snakekam.geometry.vec import Vec2
+from snakekam.postprocess import process
 from tests._helpers import square
 
 TOL = 0.001
@@ -73,7 +73,7 @@ def test_regular_polygon_corners_are_not_fitted():
     n = 6
     pts = [Vec2(10 * math.cos(2 * math.pi * i / n), 10 * math.sin(2 * math.pi * i / n))
            for i in range(n)]
-    from makercam.cam.loops import Loop, CutResult
+    from snakekam.cam.loops import Loop, CutResult
     loop = Loop(seglist=[Line(pts[i], pts[(i + 1) % n]) for i in range(n)])
     res = CutResult(kind="profile", rootpath=Loop())
     res.rootpath.add_child(loop)

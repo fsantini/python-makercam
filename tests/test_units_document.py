@@ -4,10 +4,10 @@ import math
 
 import pytest
 
-from makercam.geometry import Path, Line, Vec2
-from makercam.cam.params import CutParams
-from makercam.units import conversion_factor, convert_params, profile as unit_profile
-from makercam.document import Document
+from snakekam.geometry import Path, Line, Vec2
+from snakekam.cam.params import CutParams
+from snakekam.units import conversion_factor, convert_params, profile as unit_profile
+from snakekam.document import Document
 
 
 def _square(dx: float = 0.0) -> Path:

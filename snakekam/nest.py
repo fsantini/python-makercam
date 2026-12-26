@@ -2,7 +2,7 @@
 
 Pipeline
 --------
-1. :func:`build_parts` turns a :class:`~makercam.document.Document`'s toolpaths
+1. :func:`build_parts` turns a :class:`~snakekam.document.Document`'s toolpaths
    into :class:`NestPart`s (footprint = cut area incl. tool radius + gap/2,
    overlapping toolpaths optionally merged into one part).
 2. :func:`nest_parts` (GUI-free) runs a genetic algorithm over part *order*; each

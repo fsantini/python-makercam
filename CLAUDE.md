@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-MakerCAM (Python): a PySide6 desktop CAM app that turns SVG/drawn vector art
+SnakeKAM (Python): a PySide6 desktop CAM app that turns SVG/drawn vector art
 into CNC G-code (profile, pocket, follow path, drill, tabs, nesting). It is a
 port of the ActionScript 3 MakerCAM/PartKAM Flash app
 (https://github.com/shapeoko/makercam, derived from
@@ -39,13 +39,13 @@ QT_QPA_PLATFORM=offscreen python -m pytest -q   # use the venv's python -m pytes
 - `tests/test_postprocessor_golden.py` is a hand-traced drift alarm for the
   G-code output: never regenerate it from the implementation.
 - GUI tests run offscreen; `tests/conftest.py` isolates QSettings and the tool
-  library (`$MAKERCAM_TOOLS`) and records message boxes.
+  library (`$SNAKEKAM_TOOLS`) and records message boxes.
 
 ## Conventions worth knowing
 
 - Internal geometry is Y-up; the only Y flips are at SVG import and in the Qt
   view (`app/canvas.py`).
-- All state lives in `makercam/document.py` (`Document`); the GUI mutates it
+- All state lives in `snakekam/document.py` (`Document`); the GUI mutates it
   through its API so undo/redo works (`checkpoint` once per user action).
 - Colors come only from `app/theme.py`; icons from `app/icons.py`.
 - G-code uses `\r\n` line endings and limited precision for GRBL/Mach

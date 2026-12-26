@@ -1,6 +1,6 @@
 import math, random
-from makercam.geometry import fit_sketch, CubicBezier, Line, PenBuilder
-from makercam.geometry.vec import Vec2
+from snakekam.geometry import fit_sketch, CubicBezier, Line, PenBuilder
+from snakekam.geometry.vec import Vec2
 
 def dist_to_path(path, pt, n=40):
     best = 1e9

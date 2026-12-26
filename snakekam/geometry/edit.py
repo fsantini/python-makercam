@@ -1,6 +1,6 @@
 """Path editing helpers (port of Path.separate / reversePath / isClosed ...).
 
-GUI-free structural operations on :class:`~makercam.geometry.path.Path`.
+GUI-free structural operations on :class:`~snakekam.geometry.path.Path`.
 All functions return new objects and never mutate their inputs unless the
 name says so.
 """

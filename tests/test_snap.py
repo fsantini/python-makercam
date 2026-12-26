@@ -1,5 +1,5 @@
-from makercam.geometry import snap_point, collect_snap_points, shapes
-from makercam.geometry.vec import Vec2
+from snakekam.geometry import snap_point, collect_snap_points, shapes
+from snakekam.geometry.vec import Vec2
 
 def test_point_beats_grid():
     p, k = snap_point((1.04, 1.0), grid=1.0, local_points=[Vec2(1.1, 1.0)], radius=0.2)

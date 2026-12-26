@@ -1,8 +1,8 @@
-"""Tests for makercam.cli (headless SVG -> G-code)."""
+"""Tests for snakekam.cli (headless SVG -> G-code)."""
 
 from __future__ import annotations
 
-from makercam.cli import main
+from snakekam.cli import main
 
 
 SVG = '<svg width="72" height="72"><rect x="0" y="0" width="72" height="72"/></svg>'
@@ -69,8 +69,8 @@ def test_cli_defaults_to_mm_with_the_apps_parameters(tmp_path):
 
 
 def test_cli_inches_and_inch_projects(tmp_path):
-    from makercam.document import Document
-    from makercam.io import parse_svg, save_project
+    from snakekam.document import Document
+    from snakekam.io import parse_svg, save_project
     svg, out = _write_svg(tmp_path), tmp_path / "out.gcode"
     assert main([str(svg), "-o", str(out), "--unit", "in"]) == 0
     text = out.read_text()

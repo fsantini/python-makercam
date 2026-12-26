@@ -1,7 +1,7 @@
 """G-code viewer window: 3D view plus playback.
 
 Used two ways: the main window opens it to simulate its document, and
-``makercam-viewer [file]`` (or ``python -m makercam.app.viewer``) runs it on its
+``snakekam-viewer [file]`` (or ``python -m snakekam.app.viewer``) runs it on its
 own.  It only knows G-code text, never the Document.
 """
 
@@ -30,7 +30,7 @@ DEFAULT_TOOL = {"in": 0.125, "mm": 3.0}
 class GcodeViewer(QMainWindow):
     def __init__(self, settings: QSettings | None = None, standalone: bool = False):
         super().__init__()
-        self.settings = settings or QSettings("MakerCAM", "MakerCAM")
+        self.settings = settings or QSettings("SnakeKAM", "SnakeKAM")
         self.simulation: Simulation | None = None
         self.current_file: str | None = None
         self._gcode: str | None = None
@@ -116,7 +116,7 @@ class GcodeViewer(QMainWindow):
         self.panel.set_simulation(None)
         self.info_label.setText(message)
         self._show_warnings([])
-        self.setWindowTitle("G-code viewer — MakerCAM")
+        self.setWindowTitle("G-code viewer — SnakeKAM")
 
     def show_gcode(self, gcode: str, title: str, tool_diameters: dict[int, float] | None = None,
                    fit: bool = True) -> bool:
@@ -245,13 +245,13 @@ class GcodeViewer(QMainWindow):
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv if argv is None else argv)
     if len(argv) > 1 and argv[1] in ("-h", "--help"):
-        print("usage: makercam-viewer [file.gcode]\n\n"
+        print("usage: snakekam-viewer [file.gcode]\n\n"
               "Show a G-code file in 3D and play it back in machine time.")
         return 0
     app = QApplication.instance() or QApplication(argv)
-    app.setApplicationName("MakerCAM")
-    app.setOrganizationName("MakerCAM")
-    settings = QSettings("MakerCAM", "MakerCAM")
+    app.setApplicationName("SnakeKAM")
+    app.setOrganizationName("SnakeKAM")
+    settings = QSettings("SnakeKAM", "SnakeKAM")
     theme.apply(app, str(settings.value("theme", "dark")))
     viewer = GcodeViewer(settings=settings, standalone=True)
     viewer.show()

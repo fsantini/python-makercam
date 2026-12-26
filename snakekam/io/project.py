@@ -1,8 +1,8 @@
-"""MakerCAM project files: save / load (port of SVGWriter.as + loadCuts).
+"""SnakeKAM project files: save / load (port of SVGWriter.as + loadCuts).
 
 On-disk format: an SVG that renders anywhere, with the original MakerCAM
 ``<metadata><cutobject .../></metadata>`` block (so the Flash app can open it)
-plus a namespaced extension (``xmlns:makercam``) carrying what the original did
+plus a namespaced extension (``xmlns:snakekam``) carrying what the original did
 not have: exact parameters, tabs, unit, preferences, visibility, nest boundary,
 exact arc centres.  See ``project_to_svg`` for details.
 
@@ -32,7 +32,7 @@ from .svg_import import _convert_shape, parse_svg
 __all__ = ["save_project", "project_to_svg", "load_project", "project_from_svg",
            "NS", "describe_project"]
 
-NS = "https://makercam.org/ns/project/1"
+NS = "urn:snakekam:project:1"
 _SVG = "{http://www.w3.org/2000/svg}"
 _MC = "{" + NS + "}"
 
@@ -70,14 +70,14 @@ def _cutobject_xml(tp, unit: str, pid_names: dict[int, str]) -> str:
     if tp.op == "drill":
         a.append(f'center="{_b(p.center)}"')
         a.append(f'spacing="{fmt(p.spacing * ln)}"')
-    # --- MakerCAM extension (ignored by the original app) ---
-    a.append("makercam:params=" + quoteattr(json.dumps(dataclasses.asdict(p))))
-    a.append(f'makercam:visible="{_b(tp.visible)}"')
+    # --- SnakeKAM extension (ignored by the original app) ---
+    a.append("snakekam:params=" + quoteattr(json.dumps(dataclasses.asdict(p))))
+    a.append(f'snakekam:visible="{_b(tp.visible)}"')
     if tp.tabs:
         tabs = {str(i): [[s.location, s.width, s.height] for s in specs]
                 for i, specs in tp.tabs.items() if specs}
         if tabs:
-            a.append("makercam:tabs=" + quoteattr(json.dumps(tabs)))
+            a.append("snakekam:tabs=" + quoteattr(json.dumps(tabs)))
     body = "".join(f"<path>{pid_names[i]}</path>\n"
                    for i in tp.target_ids if i in pid_names)
     return "<cutobject " + " ".join(a) + ">\n" + body + "</cutobject>\n"
@@ -93,7 +93,7 @@ def project_to_svg(doc) -> str:
     w, h = b[2] - b[0], b[3] - b[1]
     origin = (b[0], b[3])
 
-    parts = [svg_header(doc.unit, w, h, f" xmlns:makercam='{NS}'")]
+    parts = [svg_header(doc.unit, w, h, f" xmlns:snakekam='{NS}'")]
     parts.append("<metadata>")
     for tp in doc.toolpaths:
         if any(i in pid_names for i in tp.target_ids):
@@ -103,13 +103,13 @@ def project_to_svg(doc) -> str:
             "prefs=" + quoteattr(json.dumps(dataclasses.asdict(doc.prefs)))]
     if doc.nest_boundary_id in pid_names:
         proj.append(f'nest="{pid_names[doc.nest_boundary_id]}"')
-    parts.append("<makercam:project " + " ".join(proj) + "/>")
+    parts.append("<snakekam:project " + " ".join(proj) + "/>")
     parts.append("</metadata>")
     for pid, p in items:
         el = path_element(
             p, pid_names[pid], origin, doc.unit,
-            extra=f"makercam:docx='{fmt(p.docx)}' makercam:docy='{fmt(p.docy)}' "
-                  f"makercam:closed='{_b(p.closed)}'",
+            extra=f"snakekam:docx='{fmt(p.docx)}' snakekam:docy='{fmt(p.docy)}' "
+                  f"snakekam:closed='{_b(p.closed)}'",
             with_arcs=True)
         if el:
             parts.append(el)
@@ -118,7 +118,7 @@ def project_to_svg(doc) -> str:
 
 
 def save_project(doc, filename: str) -> None:
-    """Write ``doc`` to ``filename`` as a MakerCAM project SVG."""
+    """Write ``doc`` to ``filename`` as a SnakeKAM project SVG."""
     text = project_to_svg(doc)
     with open(filename, "w", encoding="utf-8", newline="") as f:
         f.write(text)
@@ -271,7 +271,7 @@ def project_from_svg(text: str, unit: str | None = None,
                      import_dpi: float | None = None):
     """Build a ``Document`` from SVG text.
 
-    MakerCAM project files restore paths, toolpaths, tabs, unit and prefs.
+    SnakeKAM project files restore paths, toolpaths, tabs, unit and prefs.
     Files from the original app (``<cutobject>`` metadata only) load with their
     toolpaths converted to the document unit.  Plain SVGs load like an import.
     ``unit`` / ``import_dpi`` only matter for plain/original files (default
@@ -393,7 +393,7 @@ def _load_own(root, proj, cutobjects, Document, Preferences, TabSpec, import_dpi
 
 def load_project(filename: str, unit: str | None = None,
                  import_dpi: float | None = None):
-    """Load a MakerCAM project, an original-app file, or a plain SVG."""
+    """Load a SnakeKAM project, an original-app file, or a plain SVG."""
     with open(filename, "r", encoding="utf-8-sig") as f:
         text = f.read()
     return project_from_svg(text, unit=unit, import_dpi=import_dpi)

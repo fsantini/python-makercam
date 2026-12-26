@@ -3,11 +3,11 @@
 import math
 import time
 
-from makercam.cam import pocket, profile, follow
-from makercam.cam.arcfit import fit_arcs
-from makercam.cam.params import CutParams
-from makercam.geometry import Line, Path, Vec2, CircularArc
-from makercam.io.svg_import import parse_svg
+from snakekam.cam import pocket, profile, follow
+from snakekam.cam.arcfit import fit_arcs
+from snakekam.cam.params import CutParams
+from snakekam.geometry import Line, Path, Vec2, CircularArc
+from snakekam.io.svg_import import parse_svg
 
 PLATE = """<svg xmlns="http://www.w3.org/2000/svg" width="4in" height="3in" viewBox="0 0 384 288">
 <path d="M10 10 H374 V278 H10 Z M150 100 A40 40 0 1 0 230 100 A40 40 0 1 0 150 100 Z"/></svg>"""
@@ -48,8 +48,8 @@ def test_arcfit_scales_on_dense_loops():
 
 
 def test_background_image_persists_in_project(tmp_path):
-    from makercam.document import Document
-    from makercam.io import save_project, load_project
+    from snakekam.document import Document
+    from snakekam.io import save_project, load_project
     doc = Document()
     doc.prefs.background = {"filename": "/x/trace.png", "px_per_unit": 96.0,
                             "opacity": 0.4, "origin": (1.0, 2.0)}

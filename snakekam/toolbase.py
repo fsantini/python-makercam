@@ -4,14 +4,14 @@ A :class:`Tool` is a cutter with a diameter and the default machining values
 that come with it (feed, plunge, stepover, stepdown, safety height).  The
 library is persisted as JSON in the user's configuration directory and edited
 from the GUI.  Loading a tool into a toolpath *copies* its values into the
-toolpath's :class:`~makercam.cam.params.CutParams` (see :func:`apply_tool`),
+toolpath's :class:`~snakekam.cam.params.CutParams` (see :func:`apply_tool`),
 so they can then be changed per toolpath without touching the library.
 
 Each tool stores its own ``unit`` ("in" or "mm"); values are converted to the
 document unit when applied, so one library serves both inch and mm documents.
 
-Location: ``$MAKERCAM_TOOLS`` if set, else ``$XDG_CONFIG_HOME/makercam/tools.json``
-(``~/.config/makercam/tools.json``; ``%APPDATA%\\makercam\\tools.json`` on Windows).
+Location: ``$SNAKEKAM_TOOLS`` if set, else ``$XDG_CONFIG_HOME/snakekam/tools.json``
+(``~/.config/snakekam/tools.json``; ``%APPDATA%\\snakekam\\tools.json`` on Windows).
 """
 
 from __future__ import annotations
@@ -97,7 +97,7 @@ def default_tools() -> list[Tool]:
 
 
 def default_path() -> FsPath:
-    env = os.environ.get("MAKERCAM_TOOLS")
+    env = os.environ.get("SNAKEKAM_TOOLS")
     if env:
         return FsPath(env)
     if sys.platform.startswith("win"):
@@ -106,7 +106,7 @@ def default_path() -> FsPath:
         base = FsPath.home() / "Library" / "Application Support"
     else:
         base = FsPath(os.environ.get("XDG_CONFIG_HOME", FsPath.home() / ".config"))
-    return base / "makercam" / "tools.json"
+    return base / "snakekam" / "tools.json"
 
 
 class ToolLibrary:

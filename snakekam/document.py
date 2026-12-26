@@ -8,12 +8,12 @@ is cached and regenerated whenever the inputs change.
 This is deliberately GUI-free so it can be unit-tested and reused by the CLI.
 It centralizes the tricky invariants:
 
-  * **Import seam** — ``makercam.io.load_svg`` yields geometry in *inches*; the
+  * **Import seam** — ``snakekam.io.load_svg`` yields geometry in *inches*; the
     document reconciles imported paths to its active unit on add.
   * **Unit switch** — rescales *all* geometry and every toolpath's parameters
     so physical size is preserved, then regenerates toolpaths.
   * **Unit-correct tolerance** — operations are always run with the active
-    unit's linearization tolerance (see :mod:`makercam.units`), never the
+    unit's linearization tolerance (see :mod:`snakekam.units`), never the
     inch-scale default.
   * **Cascade** — deleting a path drops toolpaths that would be left with no
     target and regenerates the rest.
@@ -41,7 +41,7 @@ class Preferences:
     """User preferences (port of the AS3 Preferences dialog / ``Global``).
 
     Lengths are in the document unit.  ``tolerance`` / ``precision`` of
-    ``None`` mean "use the unit default" from :mod:`makercam.units`.
+    ``None`` mean "use the unit default" from :mod:`snakekam.units`.
     """
 
     import_dpi: float = 96.0

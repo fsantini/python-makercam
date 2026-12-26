@@ -1,8 +1,10 @@
-# MakerCAM (Python)
+# SnakeKAM
 
-A Python port of the [MakerCAM/PartKAM](../) Flash CAM application: import SVG
-vector art, generate CNC **G-code** toolpaths (profile, pocket, follow-path,
-drill), and preview/edit on an interactive canvas.
+SnakeKAM is a Python CAM program for CNC routers. It is a port of the Flash
+application [MakerCAM](https://github.com/shapeoko/makercam), itself derived from
+[PartKAM](https://github.com/Jack000/PartKAM), which the name pays tribute to.
+Import SVG vector art, generate CNC **G-code** toolpaths (profile, pocket,
+follow-path, drill), and preview/edit on an interactive canvas.
 
 The original is ActionScript 3 for the Adobe Flash runtime (see the repo root).
 This port keeps the geometry math and G-code output faithful to the original
@@ -13,7 +15,7 @@ path-offset code with **pyclipper / shapely**.
 
 Milestone 3 complete: feature parity with the Flash original (drawing tools,
 shape insertion, edit/transform/undo, islands, tabs, G2/G3 arc fitting,
-MakerCAM-SVG project save/load, nesting, preferences, background image) plus a
+SnakeKAM-SVG project save/load, nesting, preferences, background image) plus a
 modern dark/light UI and a local tool library.
 Milestone 1: SVG import → CAM → G-code + viewer + CLI.
 Milestone 2: per-path toolpaths, in/mm units, toolpath management,
@@ -21,13 +23,13 @@ cut + tool-movement preview.
 
 Implemented and tested:
 
-- `makercam.geometry` — vectors, segments, faithful bezier/arc linearization.
-- `makercam.cam` — cut params, the loop-tree interface, pyclipper offset ops.
-- `makercam.postprocess` — the G-code generator (faithful port of
+- `snakekam.geometry` — vectors, segments, faithful bezier/arc linearization.
+- `snakekam.cam` — cut params, the loop-tree interface, pyclipper offset ops.
+- `snakekam.postprocess` — the G-code generator (faithful port of
   `PostProcessor.as`, pinned by a hand-traced golden test) and `simulate`
   (G-code → tool-move list for the movement preview).
-- `makercam.units` — the explicit in/mm unit model.
-- `makercam.document` — the shared project model (paths, selection, toolpaths,
+- `snakekam.units` — the explicit in/mm unit model.
+- `snakekam.document` — the shared project model (paths, selection, toolpaths,
   unit switching); used by both the CLI and the GUI.
 
 See **[CONTRACTS.md](CONTRACTS.md)** for the coordinate/unit conventions and
@@ -58,12 +60,12 @@ pytest
 ## CLI
 
 ```bash
-makercam design.svg --op profile -o design.gcode   # plain SVG, one operation
-makercam project.svg -o project.gcode              # saved MakerCAM project: its toolpaths
-makercam project.svg --list                        # list a project's toolpaths
+snakekam design.svg --op profile -o design.gcode   # plain SVG, one operation
+snakekam project.svg -o project.gcode              # saved SnakeKAM project: its toolpaths
+snakekam project.svg --list                        # list a project's toolpaths
 ```
 
-## GUI (`makercam-gui` / `python -m makercam.app [file.svg]`)
+## GUI (`snakekam-gui` / `python -m snakekam.app [file.svg]`)
 
 PySide6 main window with a dark/light theme: tool palette (Select V, Node A, Pen P,
 Sketch S, Pan H, Tabs T; zoom +/-/0), command bar (New/Open/Save, Undo/Redo, Insert
@@ -73,13 +75,13 @@ Ctrl+E, Simulate, in/mm toggle, snap, cut width, theme) and docks for Toolpaths
 selection, or document info + quick preferences).
 
 Simulate opens a separate 3D window, which also runs on its own as a G-code
-viewer: `makercam-viewer [file.nc]` / `python -m makercam.app.viewer [file.nc]`.
+viewer: `snakekam-viewer [file.nc]` / `python -m snakekam.app.viewer [file.nc]`.
 Menus cover all AS3 items (File/Edit/Insert/CAM/Nesting/View), plus Import SVG,
 Open Recent, Save As (project SVG), export selection as SVG, background image.
 CAM dialogs show only each operation's AS3 fields with AS3 defaults per unit.
 
 **Tool library** (new): CAM → Tool library… edits a JSON library
-(`~/.config/makercam/tools.json`, override with `$MAKERCAM_TOOLS`). Every CAM dialog has a
+(`~/.config/snakekam/tools.json`, override with `$SNAKEKAM_TOOLS`). Every CAM dialog has a
 *Tool* combo that fills diameter, feed, plunge, stepover, stepdown and safety height;
 values remain editable per toolpath ("• modified"), and "Save as new tool…" adds the
 current values to the library.

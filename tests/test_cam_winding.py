@@ -11,8 +11,8 @@ tests fix the intended convention now so the arc work has a known-good target:
     dir=2 (CW)  -> negative signed area
 """
 
-from makercam.geometry import Path, Line, Vec2
-from makercam.cam import profile, CutParams
+from snakekam.geometry import Path, Line, Vec2
+from snakekam.cam import profile, CutParams
 
 
 def _signed_area(loop) -> float:

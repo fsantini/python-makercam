@@ -1,7 +1,7 @@
 """CAM operations: profile, pocket, follow, drill (port of *CutObject.as).
 
-These build :class:`~makercam.cam.loops.CutResult` trees consumed verbatim by
-``makercam.postprocess.gcode``.  See CONTRACTS.md §4/§5 for the interface and
+These build :class:`~snakekam.cam.loops.CutResult` trees consumed verbatim by
+``snakekam.postprocess.gcode``.  See CONTRACTS.md §4/§5 for the interface and
 the pyclipper offset/winding trap this module has to get right.
 
 Offset/winding convention (verified empirically, see ``test_cam.py``):
@@ -21,8 +21,8 @@ with ``world=True``) and the resulting ``CutResult`` sets ``docx = docy = 0``
 the output loop points.
 
 Curves: input paths are flattened via ``Path.to_points`` before offsetting, so
-every output segment starts out as a :class:`~makercam.geometry.segments.Line`;
-:mod:`makercam.cam.arcfit` re-fits circular arcs afterwards (G2/G3).
+every output segment starts out as a :class:`~snakekam.geometry.segments.Line`;
+:mod:`snakekam.cam.arcfit` re-fits circular arcs afterwards (G2/G3).
 
 Nesting: the closed input rings form an even-odd region (containment depth
 parity, AS3 ``nestPaths``): a ring inside another is a hole/island.  Profile and

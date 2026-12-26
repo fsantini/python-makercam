@@ -4,8 +4,8 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from makercam.document import Document
-from makercam.io import export_svg, load_project, parse_svg
+from snakekam.document import Document
+from snakekam.io import export_svg, load_project, parse_svg
 from tests.test_project_io import _circle, _curvy, _rect
 
 
@@ -18,7 +18,7 @@ def test_export_selected_only(tmp_path):
     root = ET.parse(f).getroot()
     assert root.get("width").endswith("mm")
     assert len(list(root.iter("{http://www.w3.org/2000/svg}path"))) == 1
-    assert "<metadata" not in f.read_text() and "makercam" not in f.read_text()
+    assert "<metadata" not in f.read_text() and "snakekam" not in f.read_text()
     back = load_project(str(f), unit="mm", import_dpi=25.4)
     bb = back.bounds()
     assert (bb[2] - bb[0], bb[3] - bb[1]) == pytest.approx((8, 8), abs=0.03)

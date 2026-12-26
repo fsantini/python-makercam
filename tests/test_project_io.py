@@ -7,14 +7,14 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from makercam.cam.params import CutParams
-from makercam.document import Document, TabSpec
-from makercam.geometry.path import Path
-from makercam.geometry.segments import CircularArc, CubicBezier, Line, QuadBezier
-from makercam.geometry.vec import Vec2
-from makercam.io import (load_project, project_from_svg, project_to_svg,
+from snakekam.cam.params import CutParams
+from snakekam.document import Document, TabSpec
+from snakekam.geometry.path import Path
+from snakekam.geometry.segments import CircularArc, CubicBezier, Line, QuadBezier
+from snakekam.geometry.vec import Vec2
+from snakekam.io import (load_project, project_from_svg, project_to_svg,
                          save_project)
-from makercam.cli import main
+from snakekam.cli import main
 
 
 def _rect(x, y, w, h):
@@ -127,8 +127,8 @@ def test_saved_file_is_valid_svg(tmp_path):
 
 
 def test_saved_file_renders_as_plain_svg_import(tmp_path):
-    """A viewer/old importer (no MakerCAM awareness) sees the same shapes."""
-    from makercam.io import parse_svg
+    """A viewer/old importer (no SnakeKAM awareness) sees the same shapes."""
+    from snakekam.io import parse_svg
     doc = Document(unit="in")
     doc.add_path(_rect(1, 1, 2, 3))
     paths = parse_svg(project_to_svg(doc), resolution=96.0)

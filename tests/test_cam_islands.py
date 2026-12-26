@@ -1,11 +1,11 @@
 import math
 
-from makercam.cam import CutParams, profile, pocket, follow, drill
-from makercam.geometry.path import Path
-from makercam.geometry.segments import Line
-from makercam.geometry.vec import Vec2
-from makercam.postprocess import process
-from makercam.cam.params import GcodeConfig
+from snakekam.cam import CutParams, profile, pocket, follow, drill
+from snakekam.geometry.path import Path
+from snakekam.geometry.segments import Line
+from snakekam.geometry.vec import Vec2
+from snakekam.postprocess import process
+from snakekam.cam.params import GcodeConfig
 from tests._helpers import square, shoelace, bounds
 
 

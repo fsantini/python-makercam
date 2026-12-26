@@ -1,4 +1,4 @@
-# MakerCAM Python port — module contracts
+# SnakeKAM Python port — module contracts
 
 This document is the **frozen interface** every module builds against. The
 backbone (`geometry`, `cam.params`, `cam.loops`, `postprocess`) is implemented
@@ -22,7 +22,7 @@ and tested; do not change its shapes without updating this file and the tests.
   in that unit; the post-processor emits them **verbatim** (rounded to
   `precision`) and only picks the header word: `G20` (in) / `G21` (mm). There is
   **no** cm→mm ×10 scaling anymore.
-- `makercam/units.py` is the single source of truth for unit-relative constants
+- `snakekam/units.py` is the single source of truth for unit-relative constants
   via `UnitProfile`: linearization `tolerance`, G-code `precision`, canvas
   `grid`, and pyclipper `clipper_scale`. Never hardcode the inch-scale `0.001`
   tolerance in mm mode — get it from `Document.unit_profile`.
@@ -37,7 +37,7 @@ and tested; do not change its shapes without updating this file and the tests.
   the fidelity caveats in README. The `"in"` post-processor output is unchanged
   and still pinned by the golden test.
 
-## 3. Geometry API (implemented — `makercam.geometry`)
+## 3. Geometry API (implemented — `snakekam.geometry`)
 
 - `Vec2`, `get_angle(v1, v2)` (signed, `atan2(cross, dot)`).
 - `Segment` subclasses: `Line`, `QuadBezier(p1,p2,c1)`,
@@ -50,7 +50,7 @@ and tested; do not change its shapes without updating this file and the tests.
   - `to_points(tol, world=False) -> list[Vec2]` — polyline for pyclipper/shapely.
   - `bounds(tol)`, `world(p)`.
 
-## 4. CAM → PostProcessor interface (implemented — `makercam.cam.loops`)
+## 4. CAM → PostProcessor interface (implemented — `snakekam.cam.loops`)
 
 CAM operations return a **`CutResult`**. The post-processor consumes only this.
 
@@ -82,7 +82,7 @@ CAM operations return a **`CutResult`**. The post-processor consumes only this.
   `unit_tolerance * scale` so round-join deviation ≈ the linearization
   tolerance. Guarded by `test_rectangle_profile_is_not_over_faceted`.
 
-## 5b. Document model (implemented — `makercam.document`)
+## 5b. Document model (implemented — `snakekam.document`)
 
 `Document(unit, import_dpi)` is the shared, GUI-free project model used by both
 the CLI and the GUI. It owns:
@@ -98,7 +98,7 @@ the CLI and the GUI. It owns:
 The GUI should drive all path/toolpath/unit state through a `Document` — do not
 keep a parallel copy of paths or cuts in the widgets.
 
-## 5c. Movement preview (implemented — `makercam.postprocess.simulate`)
+## 5c. Movement preview (implemented — `snakekam.postprocess.simulate`)
 
 `parse_moves(gcode) -> Program` turns emitted G-code back into `Move`s
 (`kind ∈ {rapid, feed, cw, ccw}`, `start`/`end` xyz, arc `center`, `feed`,
@@ -115,7 +115,7 @@ cuts/plunges, `RAPID_MM_PER_MIN` for G0 (converted using `Program.unit`).
 
 `app.viewer.GcodeViewer` is a separate top-level window (3D view
 `app.view3d.ToolpathView3D` + transport bar) that knows only G-code text, not the
-Document, so it also runs standalone (`makercam-viewer`). The main window
+Document, so it also runs standalone (`snakekam-viewer`). The main window
 creates it on demand as `MainWindow.viewer` and, while it is open, pushes new
 G-code after document changes (`show_gcode` / `update_gcode`, with a T number →
 diameter map numbered as the post-processor does).
@@ -159,22 +159,22 @@ diameter map numbered as the post-processor does).
 
 ## 6. What each agent delivers
 
-- **SVG import** (`makercam.io.svg_import`): `load_svg(path) -> list[Path]`,
+- **SVG import** (`snakekam.io.svg_import`): `load_svg(path) -> list[Path]`,
   Y flipped, 72 px/in, beziers/arcs preserved as the matching segment types.
-- **CAM ops** (`makercam.cam.ops`): `profile(paths, params) -> CutResult`, plus
+- **CAM ops** (`snakekam.cam.ops`): `profile(paths, params) -> CutResult`, plus
   `pocket`, `follow`, `drill`. Must pass a square→profile integration test whose
   G-code matches the post-processor's known-good output.
-- **GUI/CLI** (`makercam.app`, `makercam.cli`): PySide6 `QGraphicsView` canvas
+- **GUI/CLI** (`snakekam.app`, `snakekam.cli`): PySide6 `QGraphicsView` canvas
   (Y flip here only), tool palette, CAM parameter dialog, G-code export; and a
-  headless `makercam in.svg -o out.gcode` CLI.
+  headless `snakekam in.svg -o out.gcode` CLI.
 
 
-## 5e. Tool library (implemented — `makercam.toolbase`)
+## 5e. Tool library (implemented — `snakekam.toolbase`)
 
 - `Tool(name, diameter, unit, feedrate, plungerate, stepover, stepdown,
   safetyheight, kind, flutes, notes, id)`; each tool keeps its own unit.
-- `ToolLibrary.load()/save()` — JSON at `$MAKERCAM_TOOLS` or
-  `~/.config/makercam/tools.json`; a missing file yields starter tools, a
+- `ToolLibrary.load()/save()` — JSON at `$SNAKEKAM_TOOLS` or
+  `~/.config/snakekam/tools.json`; a missing file yields starter tools, a
   corrupt one raises `ValueError` (never silently overwritten).
 - `apply_tool(params, tool, doc_unit)` **copies** the tool's values into the
   toolpath's CutParams (sets `CutParams.tool_id`). Values are per-toolpath
@@ -187,7 +187,7 @@ diameter map numbered as the post-processor does).
   Never hardcode colors in widgets/canvas; read them from `theme.current()`
   and re-read in `apply_theme()` when the theme switches.
 - `app/icons.py` — `icon(name)` themed QIcons (see `icons.names()`).
-- **Canvas** (`app/canvas.py`, `MakerCamCanvas(QGraphicsView)`) holds a
+- **Canvas** (`app/canvas.py`, `SnakeKamCanvas(QGraphicsView)`) holds a
   reference to the `Document`, renders it, and performs interactive edits
   **through the Document API** (checkpoint at gesture start, `record=False`
   while dragging, `paths_changed` on release). It never keeps its own copy of

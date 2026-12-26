@@ -1,4 +1,4 @@
-from makercam.cam.grouping import group_paths
+from snakekam.cam.grouping import group_paths
 from tests._helpers import square
 
 

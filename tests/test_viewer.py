@@ -13,7 +13,7 @@ GCODE = "G21\nG0 Z5\nG0 X10\nG1 Z-1 F100\nG1 X30 F600\nG2 X30 I-5 J0\nG0 Z5\n"
 @pytest.fixture
 def viewer(qapp, tmp_path, messages):
     from PySide6.QtCore import QSettings
-    from makercam.app.viewer import GcodeViewer
+    from snakekam.app.viewer import GcodeViewer
     v = GcodeViewer(QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat), standalone=True)
     yield v
     v.close()
@@ -25,7 +25,7 @@ def _pixel(camera, point, width=200, height=100):
 
 
 def test_camera_views_have_the_expected_orientation():
-    from makercam.app.view3d import VIEWS, OrbitCamera
+    from snakekam.app.view3d import VIEWS, OrbitCamera
     cam = OrbitCamera()
     for name, right, up in (("top", (1, 0, 0), (0, 1, 0)), ("front", (1, 0, 0), (0, 0, 1)),
                             ("right", (0, 1, 0), (0, 0, 1))):
@@ -36,7 +36,7 @@ def test_camera_views_have_the_expected_orientation():
 
 
 def test_camera_zoom_and_pan_track_the_cursor():
-    from makercam.app.view3d import VIEWS, OrbitCamera
+    from snakekam.app.view3d import VIEWS, OrbitCamera
     cam = OrbitCamera()
     cam.yaw, cam.pitch = (math.radians(a) for a in VIEWS["top"])
     before = _pixel(cam, (2, 1, 0))
@@ -47,7 +47,7 @@ def test_camera_zoom_and_pan_track_the_cursor():
 
 
 def test_fit_shows_the_whole_sphere():
-    from makercam.app.view3d import OrbitCamera
+    from snakekam.app.view3d import OrbitCamera
     cam = OrbitCamera()
     for w, h in ((200, 100), (100, 200)):
         cam.fit((0, 0, 0), 10, w / h)
@@ -88,8 +88,8 @@ def test_warnings_are_shown(viewer):
 
 
 def test_file_opened_in_the_simulation_window_is_not_overwritten(window, tmp_path):
-    from makercam.cam.params import CutParams
-    from makercam.geometry import shapes
+    from snakekam.cam.params import CutParams
+    from snakekam.geometry import shapes
     window.doc.add_paths([shapes.rectangle(2, 2)])
     window.doc.generate("profile", CutParams(tooldiameter=0.25), window.doc.path_ids())
     window.refresh_all()
@@ -104,7 +104,7 @@ def test_file_opened_in_the_simulation_window_is_not_overwritten(window, tmp_pat
 
 
 def test_rendering_shows_progress(viewer, qapp):
-    from makercam.app import theme
+    from snakekam.app import theme
     viewer.show_gcode(GCODE, "x")
     viewer.view.set_view("top")
     viewer.show()
