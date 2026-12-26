@@ -56,7 +56,7 @@ installed automatically.
 
 | Area | What it is for |
 |---|---|
-| **Menu bar** (top) | Every command: File, Edit, Insert, CAM, Nesting, View. |
+| **Menu bar** (top) | Every command: File, Edit, Insert, CAM, Nesting, View, Help. **Help → About SnakeKAM** shows the version, authors and license. |
 | **Command bar** (below the menus) | The most used commands: New/Open/Save, Undo/Redo, *Insert* shapes, the four CAM operations, *Add tabs*, *Start nesting*, tool library, **Export G-code**, *Simulate*. At the right: the **in / mm** unit switch, snapping, cut-width display and the dark/light theme switch. |
 | **Tool palette** (left) | Drawing and view tools: Select, Node, Pen, Sketch, Pan, Tabs, then zoom in / zoom out / fit. |
 | **Canvas** (center) | Your drawing and its toolpaths on an infinite grid. The red line is the X axis, the green line the Y axis; their crossing is the machine origin (X0 Y0). |

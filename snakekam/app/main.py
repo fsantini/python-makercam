@@ -27,7 +27,7 @@ from ..toolbase import ToolLibrary, default_tools
 from ..units import convert_params
 from . import icons, theme
 from .canvas import SnakeKamCanvas
-from .dialogs import (BackgroundDialog, BatchDialog, ExportGcodeDialog, NestDialog,
+from .dialogs import (AboutDialog, BackgroundDialog, BatchDialog, ExportGcodeDialog, NestDialog,
                       NestProgressDialog, PreferencesDialog, RotateDialog, ScaleDialog,
                       ShapeDialog, SHAPE_KINDS, SHAPE_TITLES, SkewDialog, TabsDialog,
                       file_name_of)
@@ -198,6 +198,7 @@ class MainWindow(QMainWindow):
         A("theme", "Toggle dark/light theme", "theme", None, self.toggle_theme)
         A("simulate", "Simulate", "simulate", "Ctrl+R", self.simulate,
           tip="Play the toolpaths in a separate 3D window")
+        A("about", "About SnakeKAM", "info", None, lambda: AboutDialog(self).exec())
         for k in ("show_grid", "show_toolpaths", "show_cut_width"):
             self.actions[k].setChecked(True)
         # tools (exclusive)
@@ -258,6 +259,8 @@ class MainWindow(QMainWindow):
             m.addAction(dock.toggleViewAction())
         m.addSeparator()
         m.addAction(a["simulate"])
+        m = mb.addMenu("&Help")
+        fill(m, ["about"])
 
     def _text_button(self, action: QAction, primary: bool = False) -> QToolButton:
         b = QToolButton()

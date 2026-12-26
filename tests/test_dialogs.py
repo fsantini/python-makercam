@@ -130,3 +130,20 @@ def test_background_dialog_values(qapp):
     assert d.values() == ("f.png", 10.0, pytest.approx(0.25))
     d._remove()
     assert d.values()[0] is None
+
+
+def test_about_matches_package_metadata(window, accept_dialogs):
+    import re
+    from pathlib import Path
+    import snakekam
+    from snakekam.app.dialogs import AboutDialog
+    window.actions["about"].trigger()
+    text = AboutDialog(window).text.text()
+    root = Path(__file__).parent.parent
+    pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
+    notice = (root / "NOTICE").read_text(encoding="utf-8")
+    assert f'version = "{snakekam.__version__}"' in pyproject and snakekam.__version__ in text
+    assert re.findall(r'\{ name = "([^"]+)"', pyproject) == [a[0] for a in snakekam.__authors__]
+    assert snakekam.__copyright__ in notice and snakekam.__copyright__ in text
+    for name, mail, _ in snakekam.__authors__:
+        assert name in text and mail in text and mail in pyproject

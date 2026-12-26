@@ -9,6 +9,11 @@ description = "Python port of MakerCAM/PartKAM — SVG vector art to CNC G-code 
 readme = "README.md"
 license = "LGPL-3.0-only"
 license-files = ["LICENSE", "COPYING", "NOTICE"]
+authors = [
+    { name = "Francesco Santini", email = "francesco.santini@gmail.com" },
+    { name = "Claude (Anthropic)" },
+    { name = "Jack Qiao" },
+]
 requires-python = ">=3.10"
 dependencies = [
     "svgelements>=1.9",

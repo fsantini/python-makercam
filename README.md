@@ -86,6 +86,15 @@ CAM dialogs show only each operation's AS3 fields with AS3 defaults per unit.
 values remain editable per toolpath ("• modified"), and "Save as new tool…" adds the
 current values to the library.
 
+## Authors
+
+- **Francesco Santini** (<francesco.santini@gmail.com>) — SnakeKAM, the Python port
+- **Claude** (Anthropic's AI model) — SnakeKAM, the Python port
+- **Jack Qiao** — [PartKAM](https://github.com/Jack000/PartKAM), the original program
+
+MakerCAM, the version this port follows, also includes contributions from its
+community.
+
 ## License
 
 LGPL-3.0-only, the same license as [PartKAM](https://github.com/Jack000/PartKAM)

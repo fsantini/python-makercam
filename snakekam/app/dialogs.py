@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QProgressBar, QPushButton, QToolButton, QVBoxLayout, QWidget,
 )
 
+from .. import __authors__, __copyright__, __version__
 from ..defaults import default
 from .widgets import (int_spin, length_spin, number_spin, percent_spin, rate_spin)
 
@@ -176,6 +177,36 @@ class PreferencesDialog(FormDialog):
         prefs.separate_toolpaths = self.separate.isChecked()
         prefs.arc_fitting = self.arc_fitting.isChecked()
         return bool(regen)
+
+
+# -- about -------------------------------------------------------------------------
+class AboutDialog(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("About SnakeKAM")
+        authors = "<br>".join(
+            f"<b>{name}</b> — {what}" + (f'<br><a href="mailto:{mail}">{mail}</a>' if mail else "")
+            for name, mail, what in __authors__)
+        self.text = QLabel(
+            f"<h2>SnakeKAM {__version__}</h2>"
+            "<p>Turns vector drawings into G-code for CNC routers.</p>"
+            f"<p>{authors}</p>"
+            '<p>A Python port of <a href="https://github.com/shapeoko/makercam">MakerCAM</a>, '
+            'derived from <a href="https://github.com/Jack000/PartKAM">PartKAM</a> '
+            "(Copyright (C) Jack Qiao).</p>"
+            f"<p>{__copyright__}<br>Free software under the "
+            '<a href="https://www.gnu.org/licenses/lgpl-3.0.html">GNU LGPL, version 3</a>, '
+            "without any warranty.</p>")
+        self.text.setTextFormat(Qt.RichText)
+        self.text.setWordWrap(True)
+        self.text.setOpenExternalLinks(True)
+        self.text.setMinimumWidth(400)
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 12, 20, 16)
+        layout.addWidget(self.text)
+        layout.addWidget(buttons)
 
 
 # -- tabs --------------------------------------------------------------------------
