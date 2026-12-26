@@ -1,6 +1,6 @@
 import math
 
-from snakekam.cam import CutParams, profile, pocket, follow, drill
+from tests._helpers import cut_params, profile, pocket, follow, drill
 from snakekam.geometry.path import Path
 from snakekam.geometry.segments import Line
 from snakekam.geometry.vec import Vec2
@@ -12,7 +12,7 @@ from tests._helpers import square, shoelace, bounds
 def test_outside_profile_shrinks_hole():
     outer = square(0, 0, 4)
     hole = square(1, 1, 2)
-    cut = profile([outer, hole], CutParams(tooldiameter=0.5, outside=True, dir=1))
+    cut = profile([outer, hole], cut_params(tooldiameter=0.5, outside=True, dir=1))
     loops = cut.rootpath.get_children()
     assert len(loops) == 2
     areas = sorted(abs(shoelace(l)) for l in loops)
@@ -28,7 +28,7 @@ def test_outside_profile_shrinks_hole():
 
 def test_inside_profile_grows_hole_and_respects_cw():
     cut = profile([square(0, 0, 4), square(1, 1, 2)],
-                  CutParams(tooldiameter=0.5, outside=False, dir=2))
+                  cut_params(tooldiameter=0.5, outside=False, dir=2))
     loops = cut.rootpath.get_children()
     areas = sorted(abs(shoelace(l)) for l in loops)
     assert math.isclose(areas[1], 3.5 ** 2, rel_tol=1e-6)
@@ -39,12 +39,12 @@ def test_inside_profile_grows_hole_and_respects_cw():
 def test_open_paths_ignored_by_profile_and_pocket():
     op = square(closed=False)
     op.segments.pop()  # truly open
-    assert profile([op], CutParams()).rootpath.children == []
-    assert pocket([op], CutParams()).rootpath.children == []
+    assert profile([op], cut_params()).rootpath.children == []
+    assert pocket([op], cut_params()).rootpath.children == []
 
 
 def test_pocket_leaves_island_uncut():
-    p = CutParams(tooldiameter=0.25, stepover=0.5, targetdepth=-0.1, stepdown=0.1)
+    p = cut_params(tooldiameter=0.25, stepover=0.5, targetdepth=-0.1, stepdown=0.1)
     cut = pocket([square(0, 0, 4), square(1.5, 1.5, 1)], p)
     loops = cut.rootpath.get_children()
     assert loops
@@ -59,12 +59,12 @@ def test_pocket_leaves_island_uncut():
     assert any(l.pocketdepth == 0 and bounds(l)[0] < 0.2 for l in loops)
     # island rings exist (they are the ones hugging the island) and are CCW
     assert all(shoelace(l) > 0 for l in loops)
-    gc = process([cut], GcodeConfig())
+    gc = process([cut], GcodeConfig("in"))
     assert gc and "G1" in gc
 
 
 def test_pocket_plain_square_chain():
-    cut = pocket([square(0, 0, 2)], CutParams(tooldiameter=0.25, stepover=0.4))
+    cut = pocket([square(0, 0, 2)], cut_params(tooldiameter=0.25, stepover=0.4))
     loops = cut.rootpath.get_children()
     depths = [l.pocketdepth for l in loops]
     assert max(depths) >= 3
@@ -81,24 +81,24 @@ def test_pocket_plain_square_chain():
 def test_follow_open_path():
     pts = [Vec2(0, 0), Vec2(1, 0), Vec2(1, 1)]
     path = Path(segments=[Line(pts[0], pts[1]), Line(pts[1], pts[2])], closed=False)
-    cut = follow([path], CutParams(targetdepth=-0.1, stepdown=0.1))
+    cut = follow([path], cut_params(targetdepth=-0.1, stepdown=0.1))
     loops = cut.rootpath.get_children()
     assert len(loops) == 1 and len(loops[0].seglist) == 2
     end = loops[0].seglist[-1].p2
     assert (end.x, end.y) == (1, 1)  # not closed back to the start
-    gc = process([cut], GcodeConfig())
+    gc = process([cut], GcodeConfig("in"))
     assert "G1 X1 Y1" in gc
 
 
 def test_follow_closed_stays_closed():
-    cut = follow([square()], CutParams())
+    cut = follow([square()], cut_params())
     l = cut.rootpath.children[0]
     assert l.seglist[-1].p2 is l.seglist[0].p1
 
 
 def test_drill_open_path_center_and_fill():
     line = Path(segments=[Line(Vec2(0, 0), Vec2(2, 2))], closed=False)
-    cut = drill([line], CutParams(center=True))
+    cut = drill([line], cut_params(center=True))
     assert len(cut.dlist) == 1 and (cut.dlist[0].x, cut.dlist[0].y) == (1, 1)
-    cut = drill([square(0, 0, 1)], CutParams(center=False, spacing=0.25))
+    cut = drill([square(0, 0, 1)], cut_params(center=False, spacing=0.25))
     assert len(cut.dlist) == 9  # 3x3 interior grid

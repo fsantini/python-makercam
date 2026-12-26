@@ -12,7 +12,7 @@ tests fix the intended convention now so the arc work has a known-good target:
 """
 
 from snakekam.geometry import Path, Line, Vec2
-from snakekam.cam import profile, CutParams
+from tests._helpers import profile, cut_params
 
 
 def _signed_area(loop) -> float:
@@ -36,20 +36,20 @@ def _unit_square() -> Path:
 
 
 def test_dir1_is_counter_clockwise():
-    cut = profile([_unit_square()], CutParams(tooldiameter=0.25, outside=True, dir=1))
+    cut = profile([_unit_square()], cut_params(tooldiameter=0.25, outside=True, dir=1))
     loop = cut.rootpath.get_children()[0]
     assert _signed_area(loop) > 0
 
 
 def test_dir2_is_clockwise():
-    cut = profile([_unit_square()], CutParams(tooldiameter=0.25, outside=True, dir=2))
+    cut = profile([_unit_square()], cut_params(tooldiameter=0.25, outside=True, dir=2))
     loop = cut.rootpath.get_children()[0]
     assert _signed_area(loop) < 0
 
 
 def test_dir_reverses_winding():
-    ccw = profile([_unit_square()], CutParams(tooldiameter=0.25, outside=True, dir=1))
-    cw = profile([_unit_square()], CutParams(tooldiameter=0.25, outside=True, dir=2))
+    ccw = profile([_unit_square()], cut_params(tooldiameter=0.25, outside=True, dir=1))
+    cw = profile([_unit_square()], cut_params(tooldiameter=0.25, outside=True, dir=2))
     a1 = _signed_area(ccw.rootpath.get_children()[0])
     a2 = _signed_area(cw.rootpath.get_children()[0])
     assert (a1 > 0) != (a2 > 0)

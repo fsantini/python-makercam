@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from snakekam.cam import CutParams, profile
+from tests._helpers import cut_params, profile
 from snakekam.cam.loops import Loop, Tab
 from snakekam.cam.params import GcodeConfig
 from snakekam.cam.tabs import process_tabs, point_at_length, closest_length, loop_length
@@ -59,13 +59,13 @@ def test_point_at_length_and_closest():
 
 
 def test_profile_gcode_tab_z_moves():
-    cut = profile([square(0, 0, 4)], CutParams(
+    cut = profile([square(0, 0, 4)], cut_params(
         tooldiameter=0.25, outside=True, targetdepth=-0.3, stepdown=0.1,
         stocksurface=0.0, safetyheight=0.2, plungerate=5, feedrate=20))
     loop = cut.rootpath.get_children()[0]
     # tab sitting on a straight stretch of the offset loop's start edge
     loop.tabs = [Tab(location=0.5, tabwidth=1.0, tabheight=0.15, diameter=0.25)]
-    gc = process([cut], GcodeConfig())
+    gc = process([cut], GcodeConfig("in"))
     lines = gc.split("\r\n")
     zs = [l for l in lines if l.startswith("G1 Z")]
     # tab top = targetdepth + tabheight = -0.15; passes: -0.1, -0.2, -0.3

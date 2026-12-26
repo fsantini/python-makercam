@@ -47,6 +47,8 @@ QT_QPA_PLATFORM=offscreen python -m pytest -q   # use the venv's python -m pytes
   view (`app/canvas.py`).
 - All state lives in `snakekam/document.py` (`Document`); the GUI mutates it
   through its API so undo/redo works (`checkpoint` once per user action).
+- Units are explicit: never assume mm or inches. Default sizes and rates live only in
+  `snakekam/defaults.py`, with mm and inch values side by side.
 - Colors come only from `app/theme.py`; icons from `app/icons.py`.
 - G-code uses `\r\n` line endings and limited precision for GRBL/Mach
   compatibility — don't "simplify" these.

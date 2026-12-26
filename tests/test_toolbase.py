@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from snakekam.cam.params import CutParams
+from tests._helpers import cut_params
 from snakekam.document import Document
 from snakekam.toolbase import (Tool, ToolLibrary, apply_tool, default_tools,
                                tool_from_params)
@@ -38,8 +38,8 @@ def test_env_override(tmp_path, monkeypatch):
 def test_apply_tool_converts_units_and_keeps_other_fields():
     tool = Tool("1/4", 0.25, "in", feedrate=40, plungerate=10, stepover=0.5,
                 stepdown=0.05, safetyheight=0.2)
-    base = CutParams(targetdepth=-6, name="pocket 1", outside=False, dir=2)
-    p = apply_tool(base, tool, "mm")
+    base = cut_params(unit="mm", targetdepth=-6, name="pocket 1", outside=False, dir=2)
+    p = apply_tool(base, tool)
     assert p.tooldiameter == pytest.approx(6.35)
     assert p.feedrate == pytest.approx(40 * 25.4)
     assert p.stepover == 0.5
@@ -52,10 +52,10 @@ def test_apply_tool_converts_units_and_keeps_other_fields():
 def test_per_toolpath_override_does_not_touch_library():
     lib = ToolLibrary(default_tools())
     tool = lib.tools[0]
-    doc = Document()
+    doc = Document("in")
     from snakekam.geometry.shapes import rectangle
     ids = doc.add_paths([rectangle(2, 2)])
-    params = apply_tool(CutParams(name="p"), tool, doc.unit)
+    params = apply_tool(cut_params(name="p"), tool)
     tp = doc.generate("profile", params, ids)
     from dataclasses import replace
     doc.update_toolpath(tp, params=replace(tp.params, feedrate=99))
@@ -71,5 +71,5 @@ def test_edit_helpers():
     assert lib.tools[-1] is d
     lib.remove(d.id)
     assert [t.name for t in lib.sorted_by_diameter()] == ["a", "c", "b"]
-    t = tool_from_params(CutParams(tooldiameter=3, feedrate=500), "mm")
+    t = tool_from_params(cut_params(tooldiameter=3, feedrate=500, unit="mm"))
     assert t.diameter == 3 and t.unit == "mm"

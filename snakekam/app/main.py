@@ -24,7 +24,7 @@ from ..geometry.transform import Affine
 from ..io import export_svg, load_project, save_project
 from ..io.project import NS as PROJECT_NS
 from ..toolbase import ToolLibrary, default_tools
-from ..units import conversion_factor, convert_params
+from ..units import convert_params
 from . import icons, theme
 from .canvas import SnakeKamCanvas
 from .dialogs import (BackgroundDialog, BatchDialog, ExportGcodeDialog, NestDialog,
@@ -62,7 +62,6 @@ class MainWindow(QMainWindow):
         self.doc = doc or Document(unit="mm", import_dpi=96.0)
         self.current_file: str | None = None
         self._last_params: dict[str, CutParams] = {}
-        self._params_unit = self.doc.unit
         self.viewer: GcodeViewer | None = None      # simulation window, made on demand
         self._viewer_refit = False
         self._viewer_timer = QTimer(self)           # coalesces refreshes of one edit
@@ -567,7 +566,6 @@ class MainWindow(QMainWindow):
     def _set_document(self, doc: Document, path: str | None = None) -> None:
         self.doc = doc
         self.current_file = path
-        self._sync_remembered()
         self._viewer_refit = True
         self.canvas.set_document(doc)
         self.refresh_all()
@@ -900,17 +898,13 @@ class MainWindow(QMainWindow):
         return ids
 
     # ------------------------------------------------------------------- CAM ops
-    def _sync_remembered(self) -> None:
-        """Express remembered params in the document unit (it may change via undo)."""
-        if self._params_unit != self.doc.unit:
-            f = conversion_factor(self._params_unit, self.doc.unit)
-            self._last_params = {op: convert_params(p, f) for op, p in self._last_params.items()}
-            self._params_unit = self.doc.unit
-
     def _default_params(self, op: str) -> CutParams:
-        self._sync_remembered()
+        """Last used parameters for ``op`` (converted if the unit changed since)."""
+        unit = self.doc.unit
         p = self._last_params.get(op)
-        return p if p is not None else default_params(op, self.doc.unit)
+        if p is None:
+            return default_params(op, unit)
+        return p if p.unit == unit else convert_params(p, unit)
 
     def run_cam_op(self, op: str) -> object:
         doc = self.doc
@@ -928,7 +922,7 @@ class MainWindow(QMainWindow):
         elif not ids:
             self._error("Please select at least one path", OP_TITLES[op])
             return None
-        dlg = CutParamsDialog(op, self._default_params(op), self.doc.unit, self,
+        dlg = CutParamsDialog(op, self._default_params(op), self,
                               library=self.tool_library,
                               default_name=doc.next_toolpath_name(op))
         if dlg.exec() != QDialog.Accepted:
@@ -946,7 +940,7 @@ class MainWindow(QMainWindow):
         return tp
 
     def edit_toolpath(self, tp) -> None:
-        dlg = CutParamsDialog(tp.op, tp.params, self.doc.unit, self,
+        dlg = CutParamsDialog(tp.op, tp.params, self,
                               library=self.tool_library, editing=True)
         if dlg.exec() != QDialog.Accepted:
             return
@@ -1023,7 +1017,7 @@ class MainWindow(QMainWindow):
         if not tps:
             self._error("Please select at least one toolpath", "Batch edit")
             return
-        dlg = BatchDialog(self.doc.unit, tps[-1].params, self)
+        dlg = BatchDialog(tps[-1].params, self)
         if dlg.exec() != QDialog.Accepted:
             return
         changes = dlg.changes()

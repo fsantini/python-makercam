@@ -61,13 +61,13 @@ _RATE_FIELDS = ("feedrate", "plungerate")
 # stepover is a dimensionless fraction; outside/center/dir/name are not lengths
 
 
-def convert_params(params, factor: float):
-    """Return a copy of a CutParams with all length/rate fields scaled.
+def convert_params(params, to_unit: str):
+    """Return a copy of a CutParams expressed in ``to_unit``.
 
-    ``stepover`` (a fraction) and the non-numeric fields are left untouched.
+    All length/rate fields are scaled; ``stepover`` (a fraction) and the
+    non-numeric fields are left untouched.
     """
     from dataclasses import replace
-    updates = {}
-    for f in _LENGTH_FIELDS + _RATE_FIELDS:
-        updates[f] = getattr(params, f) * factor
-    return replace(params, **updates)
+    factor = conversion_factor(params.unit, to_unit)
+    return replace(params, unit=to_unit,
+                   **{f: getattr(params, f) * factor for f in _LENGTH_FIELDS + _RATE_FIELDS})

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QToolBar, QVBoxLayout, QWidget,
 )
 
+from ..defaults import default
 from ..postprocess.simulate import parse_moves
 from . import icons, theme
 from .simulation import Simulation
@@ -24,7 +25,6 @@ from .simulation_panel import SimulationPanel
 from .view3d import ToolpathView3D
 
 GCODE_FILTER = "G-code (*.gcode *.nc *.ngc *.tap *.cnc *.gc);;All files (*)"
-DEFAULT_TOOL = {"in": 0.125, "mm": 3.0}
 
 
 class GcodeViewer(QMainWindow):
@@ -135,7 +135,7 @@ class GcodeViewer(QMainWindow):
         self.tool_spin.setSuffix(f" {program.unit}")
         self.tool_spin.setSingleStep(0.5 if program.unit == "mm" else 0.0625)
         if program.unit != old_unit:
-            self.tool_spin.setValue(DEFAULT_TOOL[program.unit])
+            self.tool_spin.setValue(default("viewer_tool", program.unit))
         self.tool_spin.setEnabled(not self._tool_diameters)
         self.view.set_simulation(self.simulation, fit=fit)
         self.view.set_tool_diameter(self.tool_spin.value())

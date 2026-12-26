@@ -7,7 +7,7 @@ import pytest
 from snakekam.geometry import Path, Line, Vec2, CircularArc
 from snakekam.geometry.transform import Affine, transform_path
 from snakekam.geometry.edit import separate, reverse_path
-from snakekam.cam.params import CutParams
+from tests._helpers import cut_params
 from snakekam.document import Document, TabSpec
 
 
@@ -30,7 +30,7 @@ def test_transform_path_bakes_doc_offset():
     p.docx, p.docy = 3.0, 1.0          # world = (x+3, y-1)
     transform_path(p, Affine.translation(1, 1))
     assert (p.docx, p.docy) == (0.0, 0.0)
-    assert p.bounds() == pytest.approx((4, 0, 5, 1))
+    assert p.bounds(0.001) == pytest.approx((4, 0, 5, 1))
 
 
 def test_mirror_flips_arc_winding_and_skew_makes_cubics():
@@ -44,7 +44,7 @@ def test_mirror_flips_arc_winding_and_skew_makes_cubics():
 
 
 def test_undo_redo_roundtrip():
-    doc = Document()
+    doc = Document("in")
     doc.add_paths([_square()], label="Add square")
     assert len(doc.path_ids()) == 1
     doc.move_paths(doc.path_ids(), 2, 0)
@@ -61,9 +61,9 @@ def test_undo_redo_roundtrip():
 
 
 def test_undo_restores_toolpaths_and_new_action_clears_redo():
-    doc = Document()
+    doc = Document("in")
     ids = doc.add_paths([_square()])
-    doc.generate("profile", CutParams(), ids)
+    doc.generate("profile", cut_params(), ids)
     doc.delete_toolpath(doc.toolpaths[0])
     assert doc.toolpaths == []
     doc.undo()
@@ -73,9 +73,9 @@ def test_undo_restores_toolpaths_and_new_action_clears_redo():
 
 
 def test_move_regenerates_toolpath():
-    doc = Document()
+    doc = Document("in")
     ids = doc.add_paths([_square()])
-    tp = doc.generate("follow", CutParams(), ids)
+    tp = doc.generate("follow", cut_params(), ids)
     before = tp.result.rootpath.get_children()[0].seglist[0].p1.x
     doc.move_paths(ids, 5, 0)
     after = tp.result.rootpath.get_children()[0].seglist[0].p1.x
@@ -83,7 +83,7 @@ def test_move_regenerates_toolpath():
 
 
 def test_scale_rotate_about_center():
-    doc = Document()
+    doc = Document("in")
     doc.add_paths([_square()])
     doc.scale_selected(2, 2)
     assert doc.bounds() == pytest.approx((-0.5, -0.5, 1.5, 1.5))
@@ -93,7 +93,7 @@ def test_scale_rotate_about_center():
 
 
 def test_copy_paste_and_delete():
-    doc = Document()
+    doc = Document("in")
     doc.add_paths([_square()])
     assert doc.copy_selected() == 1
     new = doc.paste(at=(10, 10))
@@ -106,7 +106,7 @@ def test_copy_paste_and_delete():
 
 
 def test_zero_selected():
-    doc = Document()
+    doc = Document("in")
     doc.add_paths([_square(3, 4)])
     doc.zero_selected()
     assert doc.bounds() == pytest.approx((0, 0, 1, 1))
@@ -120,16 +120,16 @@ def test_separate_and_reverse():
     assert len(parts) == 2 and all(p.closed for p in parts)
     r = reverse_path(a)
     assert r.segments[0].p1 == a.segments[-1].p2
-    doc = Document()
+    doc = Document("in")
     doc.add_paths([combined])
     assert len(doc.separate_selected()) == 2
     assert len(doc.path_ids()) == 2
 
 
 def test_add_tabs_and_unit_switch_scales_tabs():
-    doc = Document()
+    doc = Document("in")
     ids = doc.add_paths([_square(s=4)])
-    tp = doc.generate("profile", CutParams(tooldiameter=0.25), ids)
+    tp = doc.generate("profile", cut_params(tooldiameter=0.25), ids)
     n = doc.add_tabs([tp], spacing=5, width=0.25, height=0.1)
     assert n >= 3
     loop = tp.result.rootpath.get_children()[0]
@@ -140,9 +140,9 @@ def test_add_tabs_and_unit_switch_scales_tabs():
 
 
 def test_set_tabs_and_undo():
-    doc = Document()
+    doc = Document("in")
     ids = doc.add_paths([_square(s=4)])
-    tp = doc.generate("profile", CutParams(), ids)
+    tp = doc.generate("profile", cut_params(), ids)
     doc.set_tabs(tp, 0, [TabSpec(1.0, 0.2, 0.1)])
     assert len(tp.result.rootpath.get_children()[0].tabs) == 1
     doc.undo()
@@ -151,10 +151,10 @@ def test_set_tabs_and_undo():
 
 
 def test_to_gcode_subset_and_reorder():
-    doc = Document()
+    doc = Document("in")
     ids = doc.add_paths([_square(), _square(3, 0)])
-    t1 = doc.generate("follow", CutParams(name="a"), ids[:1])
-    t2 = doc.generate("follow", CutParams(name="b"), ids[1:])
+    t1 = doc.generate("follow", cut_params(name="a"), ids[:1])
+    t2 = doc.generate("follow", cut_params(name="b"), ids[1:])
     g = doc.to_gcode([t2])
     assert "(b)" in g and "(a)" not in g
     doc.move_toolpath(t2, -1)

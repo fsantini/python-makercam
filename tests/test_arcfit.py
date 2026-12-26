@@ -1,6 +1,6 @@
 import math
 
-from snakekam.cam import CutParams, profile, pocket
+from tests._helpers import cut_params, profile, pocket
 from snakekam.cam.arcfit import fit_arcs
 from snakekam.cam.params import GcodeConfig
 from snakekam.geometry.segments import CircularArc, Line
@@ -19,14 +19,14 @@ def _arcs(cut):
 
 def test_square_profile_has_four_corner_arcs():
     for d, code in ((1, "G3"), (2, "G2")):
-        cut = profile([square(0, 0, 2)], CutParams(tooldiameter=0.25, outside=True, dir=d,
+        cut = profile([square(0, 0, 2)], cut_params(tooldiameter=0.25, outside=True, dir=d,
                                  targetdepth=-0.05, stepdown=0.05), tolerance=TOL)
         fit_arcs(cut, TOL)
         arcs = _arcs(cut)
         assert len(arcs) == 4
         assert all(math.isclose(abs(a.radius), 0.125, rel_tol=1e-3) for a in arcs)
         assert all((a.radius > 0) == (d == 1) for a in arcs)
-        gc = process([cut], GcodeConfig())
+        gc = process([cut], GcodeConfig("in"))
         assert gc.count(code + " ") == 4
         assert ("G2 " if d == 1 else "G3 ") not in gc
         # no tiny faceting left: 4 lines + 4 arcs
@@ -34,7 +34,7 @@ def test_square_profile_has_four_corner_arcs():
 
 
 def test_endpoints_shared_and_within_tolerance():
-    cut = profile([square(0, 0, 2)], CutParams(tooldiameter=0.25), tolerance=TOL)
+    cut = profile([square(0, 0, 2)], cut_params(tooldiameter=0.25), tolerance=TOL)
     before = [(s.p1.x, s.p1.y) for s in cut.rootpath.children[0].seglist]
     fit_arcs(cut, TOL)
     segs = cut.rootpath.children[0].seglist
@@ -53,7 +53,7 @@ def test_endpoints_shared_and_within_tolerance():
 
 
 def test_circle_profile_becomes_few_arcs():
-    cut = profile([circle(2.0)], CutParams(tooldiameter=0.25, outside=True), tolerance=TOL)
+    cut = profile([circle(2.0)], cut_params(tooldiameter=0.25, outside=True), tolerance=TOL)
     n_before = len(cut.rootpath.children[0].seglist)
     fit_arcs(cut, TOL)
     segs = cut.rootpath.children[0].seglist
@@ -82,10 +82,10 @@ def test_regular_polygon_corners_are_not_fitted():
 
 
 def test_mm_scale_and_pocket_robust():
-    cut = profile([square(0, 0, 50)], CutParams(tooldiameter=6.0), tolerance=0.01)
+    cut = profile([square(0, 0, 50)], cut_params(tooldiameter=6.0), tolerance=0.01)
     fit_arcs(cut, 0.01)
     assert len(_arcs(cut)) == 4
-    cut = pocket([square(0, 0, 50)], CutParams(tooldiameter=6.0, stepover=0.4), tolerance=0.01)
+    cut = pocket([square(0, 0, 50)], cut_params(tooldiameter=6.0, stepover=0.4), tolerance=0.01)
     fit_arcs(cut, 0.01)
     for a in _arcs(cut):
         assert math.isfinite(a.radius) and abs(a.radius) < 1e4

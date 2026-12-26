@@ -14,7 +14,7 @@ from PySide6.QtGui import QImage, QMouseEvent, QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from snakekam.cam.params import CutParams  # noqa: E402
+from tests._helpers import cut_params  # noqa: E402
 from snakekam.document import Document  # noqa: E402
 from snakekam.app import theme  # noqa: E402
 from snakekam.app.canvas import SnakeKamCanvas  # noqa: E402
@@ -200,7 +200,7 @@ def test_sketch_creates_path(app):
 def _profile_doc():
     doc = Document("in")
     pid = doc.add_path(square(0, 0, 4))
-    tp = doc.generate("profile", CutParams(tooldiameter=0.25, targetdepth=-0.2), [pid])
+    tp = doc.generate("profile", cut_params(tooldiameter=0.25, targetdepth=-0.2), [pid])
     return doc, tp
 
 
@@ -287,7 +287,7 @@ def test_space_pan(rig2):
 
 def test_theme_switch_and_toolpaths(app):
     doc, tp = _profile_doc()
-    d2 = doc.generate("drill", CutParams(tooldiameter=0.1), [doc.path_ids()[0]]) if False else None
+    d2 = doc.generate("drill", cut_params(tooldiameter=0.1), [doc.path_ids()[0]]) if False else None
     r = Rig(doc)
     r.c.set_highlighted_toolpath(tp.id)
     r.c.set_show_cut_width(False)

@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from snakekam.cam.params import CutParams
+from tests._helpers import cut_params
 from snakekam.document import Document, TabSpec
 from snakekam.geometry.path import Path
 from snakekam.geometry.segments import CircularArc, CubicBezier, Line, QuadBezier
@@ -50,13 +50,13 @@ def _build(unit):
            doc.add_path(_curvy()),
            doc.add_path(_rect(0.5 * s, 0.5 * s, 1 * s, 0.5 * s))]
     td = 0.125 * s if unit == "in" else 3.0
-    base = dict(safetyheight=0.3 * s, stocksurface=0.01 * s, targetdepth=-0.12 * s,
+    base = dict(unit=unit, safetyheight=0.3 * s, stocksurface=0.01 * s, targetdepth=-0.12 * s,
                 stepdown=0.04 * s, feedrate=41.0, plungerate=12.5, tooldiameter=td)
-    doc.generate("profile", CutParams(name="my prof", outside=False, dir=2,
+    doc.generate("profile", cut_params(name="my prof", outside=False, dir=2,
                                       roughingclearance=0.01 * s, **base), [ids[0]])
-    doc.generate("pocket", CutParams(name="pock", stepover=0.55, **base), [ids[1]])
-    doc.generate("follow", CutParams(name="fol", **base), [ids[2]])
-    doc.generate("drill", CutParams(name="dr", center=False, spacing=0.4 * s, **base),
+    doc.generate("pocket", cut_params(name="pock", stepover=0.55, **base), [ids[1]])
+    doc.generate("follow", cut_params(name="fol", **base), [ids[2]])
+    doc.generate("drill", cut_params(name="dr", center=False, spacing=0.4 * s, **base),
                  [ids[3]])
     prof = doc.toolpaths[0]
     doc.set_tabs(prof, 0, [TabSpec(0.5 * s, 0.2 * s, 0.05 * s),

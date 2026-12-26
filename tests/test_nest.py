@@ -7,7 +7,7 @@ from shapely.geometry import Polygon
 from shapely import affinity
 
 from snakekam.geometry import Path, Line, Vec2
-from snakekam.cam.params import CutParams
+from tests._helpers import cut_params
 from snakekam.document import Document
 from snakekam import nest as N
 
@@ -125,7 +125,7 @@ def _doc():
     doc.set_nest_boundary(bid)
     ids = [doc.add_path(_square_path(100 + 30 * i, 100, 10 + i)) for i in range(4)]
     for i in ids:
-        doc.generate("profile", CutParams(tooldiameter=2.0, outside=True,
+        doc.generate("profile", cut_params(unit="mm", tooldiameter=2.0, outside=True,
                                           targetdepth=-1, stepdown=1, safetyheight=2), [i])
     return doc, bid, ids
 
@@ -175,7 +175,7 @@ def test_grouping_overlapping_toolpaths():
     a = doc.add_path(_square_path(200, 200, 20))
     b = doc.add_path(_square_path(205, 205, 5))     # inside a -> pocket overlaps profile
     c = doc.add_path(_square_path(300, 300, 10))
-    prm = CutParams(tooldiameter=1.0, targetdepth=-1, stepdown=1, safetyheight=2)
+    prm = cut_params(unit="mm", tooldiameter=1.0, targetdepth=-1, stepdown=1, safetyheight=2)
     doc.generate("profile", prm, [a])
     doc.generate("pocket", prm, [b])
     doc.generate("profile", prm, [c])

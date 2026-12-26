@@ -37,7 +37,7 @@ import math
 import pyclipper
 from shapely.geometry import Point, Polygon
 
-from ..geometry.path import Path, DEFAULT_TOLERANCE
+from ..geometry.path import Path
 from ..geometry.segments import Line
 from ..geometry.vec import Vec2
 from .loops import Loop, CutResult
@@ -68,9 +68,9 @@ def _shoelace(points: list[Vec2]) -> float:
 
 
 def offset_polygon(points: list[Vec2], delta: float,
+                    arc_tolerance: float,
                     scale: int = SCALE,
-                    join_type: int = pyclipper.JT_ROUND,
-                    arc_tolerance: float | None = None) -> list[list[Vec2]]:
+                    join_type: int = pyclipper.JT_ROUND) -> list[list[Vec2]]:
     """Offset a closed polygon by ``delta`` using pyclipper.
 
     ``delta > 0`` grows the polygon (outward offset); ``delta < 0`` shrinks it
@@ -82,14 +82,12 @@ def offset_polygon(points: list[Vec2], delta: float,
     units.  It MUST be set relative to ``scale``: pyclipper's ArcTolerance is in
     scaled-integer units, so leaving it at pyclipper's default (0.25 scaled
     units = 0.25/scale real units) faceted a single rounded corner into
-    hundreds of micro-segments.  We default it to the linearization tolerance.
+    hundreds of micro-segments.  Pass the linearization tolerance.
     """
     ring = _dedupe_ring(points)
     if len(ring) < 3:
         return []
 
-    if arc_tolerance is None:
-        arc_tolerance = DEFAULT_TOLERANCE
     pco = pyclipper.PyclipperOffset()
     # ArcTolerance is in scaled units; clamp to >=1 scaled unit to stay valid.
     pco.ArcTolerance = max(arc_tolerance * scale, 1.0)
@@ -233,7 +231,7 @@ def _flatten_nodes(nodes: list[_Node]) -> list[_Node]:
 
 
 def profile(paths: list[Path], params: CutParams,
-            tolerance: float = DEFAULT_TOLERANCE) -> CutResult:
+            tolerance: float) -> CutResult:
     """Offset the nested closed outlines by the tool radius (ProfileCutObject).
 
     Outside profile: shells grow, holes shrink; inside profile: the opposite.
@@ -262,7 +260,7 @@ def profile(paths: list[Path], params: CutParams,
 
 
 def follow(paths: list[Path], params: CutParams,
-           tolerance: float = DEFAULT_TOLERANCE) -> CutResult:
+           tolerance: float) -> CutResult:
     """No offset — cut directly on the path (port of FollowPathCutObject).
 
     Open paths are cut as open polylines; closed paths become closed loops and
@@ -288,7 +286,7 @@ def follow(paths: list[Path], params: CutParams,
 
 
 def pocket(paths: list[Path], params: CutParams,
-           tolerance: float = DEFAULT_TOLERANCE) -> CutResult:
+           tolerance: float) -> CutResult:
     """Concentric-ring clearing of the even-odd region (PocketCutObject).
 
     Ring 0 is the region offset inward by the tool radius (holes/islands grow);
@@ -378,7 +376,7 @@ def _region_from_nodes(flat: list[_Node]) -> list[list[tuple[int, int]]]:
 
 
 def drill(paths: list[Path], params: CutParams,
-          tolerance: float = DEFAULT_TOLERANCE) -> CutResult:
+          tolerance: float) -> CutResult:
     """Drill points (port of DrillCutObject).
 
     ``center`` (or ``spacing == 0``): the bounding-box centre of every path —

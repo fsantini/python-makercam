@@ -59,23 +59,23 @@ class Tool:
         return f"{self.name} (Ø {d})"
 
 
-def apply_tool(params: CutParams, tool: Tool, unit: str) -> CutParams:
-    """Return ``params`` with the tool's values (converted to ``unit``) loaded.
+def apply_tool(params: CutParams, tool: Tool) -> CutParams:
+    """Return ``params`` with the tool's values (converted to the unit of ``params``) loaded.
 
     Depth/stock surface/direction/name and op-specific fields are kept; the
     result remembers ``tool_id``.  Every value stays editable per toolpath.
     """
-    t = tool.converted(unit)
+    t = tool.converted(params.unit)
     return replace(params, tooldiameter=t.diameter, feedrate=t.feedrate,
                    plungerate=t.plungerate, stepover=t.stepover,
                    stepdown=t.stepdown, safetyheight=t.safetyheight,
                    tool_id=tool.id)
 
 
-def tool_from_params(params: CutParams, unit: str, name: str = "") -> Tool:
+def tool_from_params(params: CutParams, name: str = "") -> Tool:
     """Create a library tool from a toolpath's current values ("save as tool")."""
-    return Tool(name=name or f"Ø{params.tooldiameter:.4g} {unit}",
-                diameter=params.tooldiameter, unit=unit, feedrate=params.feedrate,
+    return Tool(name=name or f"Ø{params.tooldiameter:.4g} {params.unit}",
+                diameter=params.tooldiameter, unit=params.unit, feedrate=params.feedrate,
                 plungerate=params.plungerate, stepover=params.stepover,
                 stepdown=params.stepdown, safetyheight=params.safetyheight)
 

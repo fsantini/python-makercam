@@ -6,7 +6,7 @@ import pytest
 
 from snakekam.postprocess import parse_moves, RAPID, FEED, CW, CCW
 from snakekam.geometry import Path, Line, Vec2
-from snakekam.cam.params import CutParams
+from tests._helpers import cut_params
 from snakekam.document import Document
 
 
@@ -16,7 +16,7 @@ def test_parse_square_profile_moves():
         Line(Vec2(0, 0), Vec2(1, 0)), Line(Vec2(1, 0), Vec2(1, 1)),
         Line(Vec2(1, 1), Vec2(0, 1)), Line(Vec2(0, 1), Vec2(0, 0)),
     ]))
-    doc.generate("profile", CutParams(tooldiameter=0.125, targetdepth=-0.1,
+    doc.generate("profile", cut_params(tooldiameter=0.125, targetdepth=-0.1,
                                       stepdown=0.1, name="p"), doc.path_ids())
     prog = parse_moves(doc.to_gcode())
 

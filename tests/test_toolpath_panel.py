@@ -8,7 +8,7 @@ pytest.importorskip("PySide6")
 
 from PySide6.QtCore import Qt  # noqa: E402
 
-from snakekam.cam.params import CutParams  # noqa: E402
+from tests._helpers import cut_params  # noqa: E402
 from snakekam.geometry import shapes  # noqa: E402
 
 
@@ -16,8 +16,8 @@ from snakekam.geometry import shapes  # noqa: E402
 def win(window):
     window.doc.add_paths([shapes.rectangle(2, 2)])
     pids = window.doc.path_ids()
-    window.tp1 = window.doc.generate("profile", CutParams(tooldiameter=0.25, name="outer"), pids)
-    window.tp2 = window.doc.generate("drill", CutParams(tooldiameter=0.1, name="holes"), pids)
+    window.tp1 = window.doc.generate("profile", cut_params(tooldiameter=0.25, name="outer"), pids)
+    window.tp2 = window.doc.generate("drill", cut_params(tooldiameter=0.1, name="holes"), pids)
     window.refresh_all()
     return window
 

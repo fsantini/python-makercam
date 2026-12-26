@@ -191,13 +191,13 @@ def test_simulation_from_document_square_profile():
     from snakekam.app.simulation import Simulation
     from snakekam.postprocess.simulate import parse_moves
     from snakekam.document import Document
-    from snakekam.cam.params import CutParams
+    from tests._helpers import cut_params
     from snakekam.io import parse_svg
 
     svg = '<svg width="72" height="72"><rect x="0" y="0" width="72" height="72"/></svg>'
     doc = Document(unit="in", import_dpi=96.0)
     doc.add_svg_paths(parse_svg(svg))
-    doc.generate("profile", CutParams(tooldiameter=0.25), doc.path_ids())
+    doc.generate("profile", cut_params(tooldiameter=0.25), doc.path_ids())
 
     gcode = doc.to_gcode()
     assert gcode is not None
@@ -219,8 +219,8 @@ def _window_with_profile(window):
     from snakekam.geometry import shapes
     window.doc.add_paths([shapes.rectangle(2, 2)])
     window.refresh_all()
-    from snakekam.cam.params import CutParams
-    window.doc.generate("profile", CutParams(tooldiameter=0.25), window.doc.path_ids())
+    from tests._helpers import cut_params
+    window.doc.generate("profile", cut_params(tooldiameter=0.25), window.doc.path_ids())
     window.refresh_toolpaths()
 
 
@@ -242,7 +242,7 @@ def test_simulate_with_no_toolpaths_shows_status(window):
 
 
 def test_document_changes_update_the_open_window(window):
-    from snakekam.cam.params import CutParams
+    from tests._helpers import cut_params
     _window_with_profile(window)
     window.simulate()
     viewer = window.viewer
@@ -253,7 +253,7 @@ def test_document_changes_update_the_open_window(window):
     window._update_viewer()
     assert viewer.simulation is first and viewer.panel.distance() == 1.0
 
-    window.doc.generate("profile", CutParams(tooldiameter=0.125), window.doc.path_ids())
+    window.doc.generate("profile", cut_params(tooldiameter=0.125), window.doc.path_ids())
     window.refresh_toolpaths()
     assert window._viewer_timer.isActive()
     window._update_viewer()

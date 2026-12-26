@@ -11,7 +11,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt  # noqa: E402
 
-from snakekam.cam.params import CutParams  # noqa: E402
+from tests._helpers import cut_params  # noqa: E402
 from snakekam.document import Document  # noqa: E402
 from snakekam.geometry.segments import CubicBezier, Line  # noqa: E402
 from snakekam.geometry.path import Path  # noqa: E402
@@ -58,8 +58,8 @@ def test_handle_drag_symmetric(app):
 def test_drill_and_pocket_render(app):
     doc = Document("in")
     pid = doc.add_path(square(0, 0, 4))
-    doc.generate("pocket", CutParams(tooldiameter=0.25), [pid])
-    doc.generate("drill", CutParams(tooldiameter=0.25), [pid])
+    doc.generate("pocket", cut_params(tooldiameter=0.25), [pid])
+    doc.generate("drill", cut_params(tooldiameter=0.25), [pid])
     r = Rig(doc)
     assert len(r.c._tp_records) == 2
     r.c.set_tool("tab")

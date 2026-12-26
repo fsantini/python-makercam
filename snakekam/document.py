@@ -103,7 +103,7 @@ class Toolpath:
 
 
 class Document:
-    def __init__(self, unit: str = "in", import_dpi: float = 96.0):
+    def __init__(self, unit: str, import_dpi: float = 96.0):
         if unit not in ("in", "mm"):
             raise ValueError(f"unit must be 'in' or 'mm', got {unit!r}")
         self.unit = unit
@@ -160,6 +160,10 @@ class Document:
         }
 
     def _restore(self, snap: dict) -> None:
+        if snap["unit"] != self.unit:       # the clipboard isn't part of snapshots
+            f = conversion_factor(self.unit, snap["unit"])
+            for p in self.clipboard:
+                scale_path(p, f)
         self.unit = snap["unit"]
         self.prefs = copy.deepcopy(snap["prefs"])
         self._paths = {pid: clone_path(p) for pid, p in snap["paths"].items()}
@@ -506,6 +510,11 @@ class Document:
         label = {"follow": "follow path"}.get(op, op)
         return f"{label} {len(self.toolpaths) + 1}"
 
+    def _check_unit(self, params: CutParams) -> None:
+        if params.unit != self.unit:
+            raise ValueError(f"cut parameters are in {params.unit!r} but the document is in "
+                             f"{self.unit!r}; use units.convert_params")
+
     def generate(self, op: str, params: CutParams, target_ids,
                  record: bool = True) -> Toolpath:
         """Create a toolpath over ``target_ids``.
@@ -516,6 +525,7 @@ class Document:
         """
         if op not in _OPS:
             raise ValueError(f"unknown operation {op!r}")
+        self._check_unit(params)
         if record:
             self.checkpoint(f"Create {op}")
         target_ids = [i for i in target_ids if i in self._paths]
@@ -562,6 +572,8 @@ class Document:
     def update_toolpath(self, tp: Toolpath, *, op: str | None = None,
                         params: CutParams | None = None,
                         target_ids=None, record: bool = True) -> Toolpath:
+        if params is not None:
+            self._check_unit(params)
         if record:
             self.checkpoint("Edit toolpath")
         if op is not None:
@@ -727,7 +739,7 @@ class Document:
         for p in self.clipboard:
             scale_path(p, f)
         for tp in self.toolpaths:
-            tp.params = convert_params(tp.params, f)
+            tp.params = convert_params(tp.params, new_unit)
             tp.tabs = {i: [TabSpec(s.location * f, s.width * f, s.height * f) for s in specs]
                        for i, specs in tp.tabs.items()}
             self.regenerate(tp)

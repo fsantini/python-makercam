@@ -17,7 +17,6 @@ from .vec import Vec2, distance
 from .segments import Segment, Line
 
 
-DEFAULT_TOLERANCE = 0.001  # Global.tolerance
 
 
 @dataclass
@@ -36,7 +35,7 @@ class Path:
         return Vec2(p.x + self.docx, p.y - self.docy)
 
     # -- flattening --------------------------------------------------------
-    def flatten(self, tolerance: float = DEFAULT_TOLERANCE) -> list[Line]:
+    def flatten(self, tolerance: float) -> list[Line]:
         """Flatten every segment to :class:`Line`s, dropping degenerate ones.
 
         Mirrors ``Path.linearize`` (circle=False): near-zero-length segments
@@ -54,7 +53,7 @@ class Path:
                 lines.append(Line(ln.p1.clone(), ln.p2.clone()))
         return lines
 
-    def to_points(self, tolerance: float = DEFAULT_TOLERANCE,
+    def to_points(self, tolerance: float,
                   world: bool = False) -> list[Vec2]:
         """Flattened polyline as a point list (p1 of each line, plus final p2).
 
@@ -72,7 +71,7 @@ class Path:
         return pts
 
     # -- bounds ------------------------------------------------------------
-    def bounds(self, tolerance: float = DEFAULT_TOLERANCE):
+    def bounds(self, tolerance: float):
         """Axis-aligned world bounds as (minx, miny, maxx, maxy) or None."""
         pts = self.to_points(tolerance, world=True)
         if not pts:

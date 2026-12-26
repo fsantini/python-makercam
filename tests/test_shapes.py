@@ -25,7 +25,7 @@ def test_ellipse():
 def test_rect():
     p = shapes.rectangle(3, 2, (1, 1))
     assert p.closed and len(p.segments) == 4
-    assert approx_b(p.bounds(), (1, 1, 4, 3), 1e-9)
+    assert approx_b(p.bounds(0.001), (1, 1, 4, 3), 1e-9)
 
 def test_rounded_rect():
     p = shapes.rounded_rectangle(10, 6, 2, (0, 0))

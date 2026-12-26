@@ -88,10 +88,10 @@ def test_warnings_are_shown(viewer):
 
 
 def test_file_opened_in_the_simulation_window_is_not_overwritten(window, tmp_path):
-    from snakekam.cam.params import CutParams
+    from tests._helpers import cut_params
     from snakekam.geometry import shapes
     window.doc.add_paths([shapes.rectangle(2, 2)])
-    window.doc.generate("profile", CutParams(tooldiameter=0.25), window.doc.path_ids())
+    window.doc.generate("profile", cut_params(tooldiameter=0.25), window.doc.path_ids())
     window.refresh_all()
     window.simulate()
     path = tmp_path / "part.nc"

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QProgressBar, QPushButton, QToolButton, QVBoxLayout, QWidget,
 )
 
+from ..defaults import default
 from .widgets import (int_spin, length_spin, number_spin, percent_spin, rate_spin)
 
 OK_CANCEL = QDialogButtonBox.Ok | QDialogButtonBox.Cancel
@@ -94,28 +95,28 @@ class ShapeDialog(FormDialog):
         super().__init__(f"Insert {SHAPE_TITLES[kind].lower()}", parent)
         self.kind = kind
         self.unit = unit
-        # AS3 defaults, which are inches or (metric) centimetres
-        k = 10.0 if unit == "mm" else 1.0
-        L = lambda v: length_spin(unit, v * k, 0.0001, 100000.0)  # noqa: E731
+        def L(name: str = "shape_size"):
+            return length_spin(unit, default(name, unit), 0.0001, 100000.0)
+
         self.f: dict[str, QWidget] = {}
         if kind == "circle":
-            self.f["diameter"] = self.row("Diameter", L(1.0))
+            self.f["diameter"] = self.row("Diameter", L())
         elif kind == "ellipse":
-            self.f["width"] = self.row("Ellipse width", L(1.0))
-            self.f["height"] = self.row("Ellipse height", L(1.0))
+            self.f["width"] = self.row("Ellipse width", L())
+            self.f["height"] = self.row("Ellipse height", L())
         elif kind == "rectangle":
-            self.f["width"] = self.row("Rectangle width", L(1.0))
-            self.f["height"] = self.row("Rectangle height", L(1.0))
+            self.f["width"] = self.row("Rectangle width", L())
+            self.f["height"] = self.row("Rectangle height", L())
         elif kind == "rounded_rectangle":
-            self.f["width"] = self.row("Rectangle width", L(1.0))
-            self.f["height"] = self.row("Rectangle height", L(1.0))
-            self.f["radius"] = self.row("Corner radius", L(0.2))
+            self.f["width"] = self.row("Rectangle width", L())
+            self.f["height"] = self.row("Rectangle height", L())
+            self.f["radius"] = self.row("Corner radius", L("corner_radius"))
         elif kind == "polygon":
             self.f["sides"] = self.row("Number of sides", int_spin(6, 3, 1000))
-            self.f["radius"] = self.row("Radius", L(1.0))
+            self.f["radius"] = self.row("Radius", L())
         elif kind == "star":
             self.f["points"] = self.row("Number of points", int_spin(6, 3, 1000))
-            self.f["radius"] = self.row("Radius", L(1.0))
+            self.f["radius"] = self.row("Radius", L())
             self.f["pointiness"] = self.row("Pointiness", percent_spin(50.0, 0.0, 99.0, 1))
 
     def values(self) -> dict:
@@ -181,10 +182,12 @@ class PreferencesDialog(FormDialog):
 class TabsDialog(FormDialog):
     def __init__(self, unit: str, parent=None):
         super().__init__("Add tabs", parent)
-        inch = unit == "in"
-        self.spacing = self.row("Tab spacing", length_spin(unit, 5.0 if inch else 100.0, 0.0001, 100000))
-        self.width = self.row("Tab width", length_spin(unit, 0.25 if inch else 5.0, 0.0001, 100000))
-        self.height = self.row("Tab height", length_spin(unit, 0.25 if inch else 2.0, 0.0001, 100000))
+        def length(name: str):
+            return length_spin(unit, default(name, unit), 0.0001, 100000)
+
+        self.spacing = self.row("Tab spacing", length("tab_spacing"))
+        self.width = self.row("Tab width", length("tab_width"))
+        self.height = self.row("Tab height", length("tab_height"))
         self.hint("Width is the material left standing; the tool diameter is added "
                   "automatically. Each outline gets at least two tabs if they fit.")
 
@@ -213,7 +216,8 @@ BATCH_FIELDS = [  # key, label, kind
 class BatchDialog(FormDialog):
     """Only fields whose checkbox is ticked are applied."""
 
-    def __init__(self, unit: str, defaults, parent=None):
+    def __init__(self, defaults, parent=None):
+        unit = defaults.unit
         super().__init__("Batch edit selected toolpaths", parent)
         self.setMinimumWidth(420)
         self.hint("Tick the fields to change; unticked fields are left as they are.")

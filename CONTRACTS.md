@@ -26,12 +26,20 @@ and tested; do not change its shapes without updating this file and the tests.
   via `UnitProfile`: linearization `tolerance`, G-code `precision`, canvas
   `grid`, and pyclipper `clipper_scale`. Never hardcode the inch-scale `0.001`
   tolerance in mm mode — get it from `Document.unit_profile`.
+- **The unit is never implied.** `Document(unit)`, `CutParams(unit=...)` and
+  `GcodeConfig(unit)` require it, `CutParams` sizes have no defaults, and
+  geometry/CAM functions require a tolerance. `Document.generate` and
+  `update_toolpath` raise `ValueError` for params in another unit.
+- **`snakekam/defaults.py` holds every default size and rate**, mm and inch side
+  by side (`default(name, unit)`); `cam.params.default_params(op, unit)` builds
+  new-toolpath parameters from it. Don't put unit-dependent defaults in dialogs.
+  A test checks that both columns are physically similar.
 - **SVG import yields inches** (`px ÷ dpi`); default **dpi = 96** (`load_svg`,
   CLI `--dpi`, import dialog). A `Document` reconciles imported paths to its
   active unit on add (`add_svg_paths` → inches→unit). Do the conversion there,
   not in the importer.
 - **Unit switching** (`Document.set_unit`) rescales all geometry and every
-  toolpath's params (via `units.convert_params`) so physical size is preserved,
+  toolpath's params (via `units.convert_params(params, to_unit)`) so physical size is preserved,
   then regenerates toolpaths. `stepover` is a fraction and is not scaled.
 - These are deliberate product departures from AS3 (72 `importres`, `cm`) — see
   the fidelity caveats in README. The `"in"` post-processor output is unchanged
@@ -177,7 +185,7 @@ diameter map numbered as the post-processor does).
 - `ToolLibrary.load()/save()` — JSON at `$SNAKEKAM_TOOLS` or
   `~/.config/snakekam/tools.json`; a missing file yields starter tools, a
   corrupt one raises `ValueError` (never silently overwritten).
-- `apply_tool(params, tool, doc_unit)` **copies** the tool's values into the
+- `apply_tool(params, tool)` **copies** the tool's values (in `params.unit`) into the
   toolpath's CutParams (sets `CutParams.tool_id`). Values are per-toolpath
   afterwards; editing a toolpath never modifies the library.
 

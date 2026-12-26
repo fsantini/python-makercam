@@ -13,9 +13,8 @@ from PySide6.QtWidgets import (
     QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout,
 )
 
-from ..cam.params import CutParams, default_params
+from ..cam.params import CutParams
 from ..toolbase import Tool, ToolLibrary, apply_tool, tool_from_params
-from ..units import convert_params, conversion_factor
 from .widgets import length_spin, percent_spin, rate_spin
 
 OPS = ("profile", "pocket", "follow", "drill")
@@ -64,10 +63,6 @@ TOOL_FIELDS = ("tooldiameter", "feedrate", "plungerate", "stepover", "stepdown",
                "safetyheight")
 
 
-def rescale_params(params: CutParams, from_unit: str, to_unit: str) -> CutParams:
-    return convert_params(params, conversion_factor(from_unit, to_unit))
-
-
 def _item_index(combo: QComboBox, data) -> int:
     for i in range(combo.count()):
         if combo.itemData(i) == data:
@@ -78,16 +73,16 @@ def _item_index(combo: QComboBox, data) -> int:
 class CutParamsDialog(QDialog):
     """Create/edit dialog for one CAM operation."""
 
-    def __init__(self, op: str, params: CutParams | None = None, unit: str = "in",
-                 parent=None, library: ToolLibrary | None = None, editing: bool = False,
+    def __init__(self, op: str, params: CutParams, parent=None,
+                 library: ToolLibrary | None = None, editing: bool = False,
                  default_name: str = ""):
         super().__init__(parent)
         self.op = op
-        self.unit = unit
+        self.unit = params.unit
         self.library = library
         self.editing = editing
         self._loading = True
-        base = params or default_params(op, unit, default_name)
+        base = params
         if default_name and not editing:
             base = replace(base, name=default_name)
         self._base = base
@@ -204,7 +199,7 @@ class CutParamsDialog(QDialog):
         if tool is None:
             self._base = replace(self._base, tool_id=None)
         else:
-            self._base = apply_tool(self._current_params(), tool, self.unit)
+            self._base = apply_tool(self._current_params(), tool)
             self._set_widgets(self._base)
         self._sync_spacing_enabled()
         self._update_modified()
@@ -213,7 +208,7 @@ class CutParamsDialog(QDialog):
         tool = self.selected_tool()
         if tool is None:
             return False
-        ref = apply_tool(self._current_params(), tool, self.unit)
+        ref = apply_tool(self._current_params(), tool)
         for key in TOOL_FIELDS:
             if key in self.w and abs(self._value(key) - getattr(ref, key)) > 1e-6:
                 return True
@@ -232,7 +227,7 @@ class CutParamsDialog(QDialog):
         """Add the current values to the library (and persist it)."""
         if self.library is None or not name:
             return None
-        tool = tool_from_params(self._current_params(), self.unit, name)
+        tool = tool_from_params(self._current_params(), name)
         self.library.add(tool)
         try:
             self.library.save()

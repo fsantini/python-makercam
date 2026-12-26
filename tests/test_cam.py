@@ -10,8 +10,10 @@ import math
 from snakekam.geometry.path import Path
 from snakekam.geometry.segments import Line
 from snakekam.geometry.vec import Vec2
-from snakekam.cam.params import CutParams, GcodeConfig
-from snakekam.cam.ops import profile, pocket, follow, drill, offset_polygon
+from snakekam.cam.params import GcodeConfig
+from tests._helpers import TOLERANCE, cut_params
+from snakekam.cam.ops import offset_polygon
+from tests._helpers import profile, pocket, follow, drill
 from snakekam.postprocess import process
 
 
@@ -38,7 +40,7 @@ def _bounds(points):
 
 def test_offset_polygon_outward():
     square = [Vec2(0, 0), Vec2(1, 0), Vec2(1, 1), Vec2(0, 1)]
-    contours = offset_polygon(square, 0.125)
+    contours = offset_polygon(square, 0.125, TOLERANCE)
     assert len(contours) == 1
     minx, miny, maxx, maxy = _bounds(contours[0])
     assert math.isclose(minx, -0.125, abs_tol=1e-3)
@@ -49,7 +51,7 @@ def test_offset_polygon_outward():
 
 def test_offset_polygon_inward():
     square = [Vec2(0, 0), Vec2(1, 0), Vec2(1, 1), Vec2(0, 1)]
-    contours = offset_polygon(square, -0.125)
+    contours = offset_polygon(square, -0.125, TOLERANCE)
     assert len(contours) == 1
     minx, miny, maxx, maxy = _bounds(contours[0])
     assert math.isclose(minx, 0.125, abs_tol=1e-6)
@@ -61,8 +63,8 @@ def test_offset_polygon_inward():
 def test_offset_polygon_sign_independent_of_input_winding():
     ccw = [Vec2(0, 0), Vec2(1, 0), Vec2(1, 1), Vec2(0, 1)]
     cw = list(reversed(ccw))
-    out_ccw = offset_polygon(ccw, 0.1)[0]
-    out_cw = offset_polygon(cw, 0.1)[0]
+    out_ccw = offset_polygon(ccw, 0.1, TOLERANCE)[0]
+    out_cw = offset_polygon(cw, 0.1, TOLERANCE)[0]
     assert _bounds(out_ccw) == _bounds(out_cw)
 
 
@@ -70,7 +72,7 @@ def test_offset_polygon_sign_independent_of_input_winding():
 
 def test_profile_outside_square():
     sq = _square_path()
-    params = CutParams(tooldiameter=0.25, outside=True, dir=1,
+    params = cut_params(tooldiameter=0.25, outside=True, dir=1,
                         targetdepth=-0.1, stepdown=0.05)
     cut = profile([sq], params)
 
@@ -98,8 +100,8 @@ def test_profile_outside_square():
 
 def test_profile_dir_winding():
     sq = _square_path()
-    ccw_cut = profile([sq], CutParams(tooldiameter=0.25, outside=True, dir=1))
-    cw_cut = profile([sq], CutParams(tooldiameter=0.25, outside=True, dir=2))
+    ccw_cut = profile([sq], cut_params(tooldiameter=0.25, outside=True, dir=1))
+    cw_cut = profile([sq], cut_params(tooldiameter=0.25, outside=True, dir=2))
 
     ccw_loop = ccw_cut.rootpath.get_children()[0]
     cw_loop = cw_cut.rootpath.get_children()[0]
@@ -118,7 +120,7 @@ def test_profile_dir_winding():
 
 def test_follow_square():
     sq = _square_path()
-    params = CutParams(tooldiameter=0.125, dir=1, targetdepth=-0.05, stepdown=0.05)
+    params = cut_params(tooldiameter=0.125, dir=1, targetdepth=-0.05, stepdown=0.05)
     cut = follow([sq], params)
     assert cut.kind == "follow"
 
@@ -144,7 +146,7 @@ def test_follow_square():
 
 def test_pocket_square():
     sq = _square_path()
-    params = CutParams(tooldiameter=0.125, stepover=0.4, dir=1,
+    params = cut_params(tooldiameter=0.125, stepover=0.4, dir=1,
                         targetdepth=-0.05, stepdown=0.05)
     cut = pocket([sq], params)
     assert cut.kind == "pocket"
@@ -190,7 +192,7 @@ def test_pocket_square():
 
 def test_drill_square_centroid():
     sq = _square_path()
-    params = CutParams(tooldiameter=0.125, center=True)
+    params = cut_params(tooldiameter=0.125, center=True)
     cut = drill([sq], params)
     assert cut.kind == "drill"
     assert len(cut.dlist) == 1
@@ -203,11 +205,11 @@ def test_rectangle_profile_is_not_over_faceted():
     micro-segments from unbounded pyclipper round-join faceting (arc_tolerance
     must track the geometry tolerance). See advisor review."""
     from snakekam.geometry import Path, Line, Vec2
-    from snakekam.cam import profile, CutParams
+    from tests._helpers import profile, cut_params
 
     sq = [Line(Vec2(0, 0), Vec2(1, 0)), Line(Vec2(1, 0), Vec2(1, 1)),
           Line(Vec2(1, 1), Vec2(0, 1)), Line(Vec2(0, 1), Vec2(0, 0))]
-    cut = profile([Path(segments=sq)], CutParams(tooldiameter=0.25, outside=True,
+    cut = profile([Path(segments=sq)], cut_params(tooldiameter=0.25, outside=True,
                                                  name="p"), tolerance=0.001)
     for loop in cut.rootpath.get_children():
         assert len(loop.seglist) < 100

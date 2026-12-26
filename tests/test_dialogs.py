@@ -10,9 +10,9 @@ from PySide6.QtWidgets import QComboBox  # noqa: E402
 
 from snakekam.app.dialogs import (BackgroundDialog, BatchDialog, ExportGcodeDialog,  # noqa: E402
                                   ShapeDialog, TabsDialog)
-from snakekam.app.params_dialog import (CutParamsDialog, OP_FIELDS, OPS,  # noqa: E402
-                                        default_params)
-from snakekam.cam.params import CutParams  # noqa: E402
+from snakekam.app.params_dialog import CutParamsDialog, OP_FIELDS, OPS  # noqa: E402
+from snakekam.cam.params import default_params  # noqa: E402
+from tests._helpers import cut_params  # noqa: E402
 from snakekam.geometry import shapes  # noqa: E402
 from snakekam.toolbase import Tool, ToolLibrary  # noqa: E402
 
@@ -37,7 +37,7 @@ def test_as3_defaults():
 
 @pytest.mark.parametrize("op", OPS)
 def test_dialog_shows_only_op_fields_and_roundtrips(qapp, op):
-    d = CutParamsDialog(op, None, "mm", default_name=f"{op} 1")
+    d = CutParamsDialog(op, default_params(op, "mm"), default_name=f"{op} 1")
     assert list(d.w) == [k for k, _, _ in OP_FIELDS[op]]
     p = d.params()
     ref = default_params(op, "mm")
@@ -47,18 +47,18 @@ def test_dialog_shows_only_op_fields_and_roundtrips(qapp, op):
 
 
 def test_stepover_is_percent_and_drill_spacing(qapp):
-    d = CutParamsDialog("pocket", default_params("pocket", "in"), "in")
+    d = CutParamsDialog("pocket", default_params("pocket", "in"))
     assert d.w["stepover"].value() == pytest.approx(40.0)
     d.w["stepover"].setValue(25)
     assert d.params().stepover == pytest.approx(0.25)
-    dr = CutParamsDialog("drill", default_params("drill", "in"), "in")
+    dr = CutParamsDialog("drill", default_params("drill", "in"))
     assert not dr.w["spacing"].isEnabled()
     dr.w["center"].setCurrentIndex(1)
     assert dr.w["spacing"].isEnabled() and dr.params().center is False
 
 
 def test_tool_combo_fills_and_marks_modified(qapp, lib):
-    d = CutParamsDialog("pocket", default_params("pocket", "mm"), "mm", library=lib)
+    d = CutParamsDialog("pocket", default_params("pocket", "mm"), library=lib)
     assert d.tool_combo.itemText(0) == "Custom" and d.tool_combo.count() == 3
     d.tool_combo.setCurrentIndex(1)               # tool A (3 mm)
     p = d.params()
@@ -76,8 +76,8 @@ def test_tool_combo_fills_and_marks_modified(qapp, lib):
 
 
 def test_edit_preselects_tool_and_save_as_new(qapp, lib):
-    p = CutParams(tool_id="b", tooldiameter=6.35, name="x")
-    d = CutParamsDialog("profile", p, "mm", library=lib, editing=True)
+    p = cut_params(unit="mm", tool_id="b", tooldiameter=6.35, name="x")
+    d = CutParamsDialog("profile", p, library=lib, editing=True)
     assert d.tool_combo.currentData() == "b"
     d.w["tooldiameter"].setValue(4.0)
     tool = d.save_tool_as("Mine")
@@ -104,7 +104,7 @@ def test_tabs_dialog_defaults(qapp):
 
 
 def test_batch_dialog_only_ticked(qapp):
-    d = BatchDialog("in", default_params("pocket", "in"))
+    d = BatchDialog(default_params("pocket", "in"))
     assert d.changes() == {}
     d.checks["stepover"].setChecked(True)
     d.widgets["stepover"].setValue(60)

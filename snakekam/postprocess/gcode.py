@@ -62,9 +62,9 @@ def _process_tabs(loop: Loop) -> Loop:
 class PostProcessor:
     """Stateful G-code emitter (currenttool / cutteron persist across cuts)."""
 
-    def __init__(self, cuts: list[CutResult], config: GcodeConfig | None = None):
+    def __init__(self, cuts: list[CutResult], config: GcodeConfig):
         self.cutlist = cuts
-        self.config = config or GcodeConfig()
+        self.config = config
         self.cutteron = False
         self.tools: list[float] = []
         self.currenttool = -1
@@ -321,6 +321,6 @@ class PostProcessor:
         return sl
 
 
-def process(cuts: list[CutResult], config: GcodeConfig | None = None) -> str | None:
+def process(cuts: list[CutResult], config: GcodeConfig) -> str | None:
     """Convenience wrapper: build a PostProcessor and run it once."""
     return PostProcessor(cuts, config).process()

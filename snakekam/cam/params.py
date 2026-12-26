@@ -13,36 +13,54 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..defaults import default
+from ..units import profile
+
 
 @dataclass
 class GcodeConfig:
-    """Global output settings (port of the relevant Global.* fields)."""
+    """Global output settings (port of the relevant Global.* fields).
 
-    unit: str = "in"        # "in" -> G20, "mm" -> G21 (coords verbatim, no scaling)
-    precision: int = 4      # decimals kept by toFixed (see units.UnitProfile)
-    tolerance: float = 0.001  # linearization deviation (see units.UnitProfile)
+    ``precision`` and ``tolerance`` default to the unit's :class:`UnitProfile`.
+    """
+
+    unit: str                       # "in" -> G20, "mm" -> G21 (coords verbatim, no scaling)
+    precision: int | None = None    # decimals kept by toFixed
+    tolerance: float | None = None  # linearization deviation, in ``unit``
+
+    def __post_init__(self) -> None:
+        p = profile(self.unit)
+        if self.precision is None:
+            self.precision = p.precision
+        if self.tolerance is None:
+            self.tolerance = p.tolerance
 
 
-@dataclass
+@dataclass(kw_only=True)
 class CutParams:
     """Machining parameters shared by the cut operations (port of CutObject).
+
+    Every length and rate is in ``unit``, which has no default, and neither have
+    the sizes: get a filled-in set from :func:`default_params`.
 
     ``dir``: 1 = counter-clockwise, 2 = clockwise (climb vs conventional).
     ``outside``: profile only — cut on the outside (True) or inside (False).
     ``center``: drill only — use path centers as drill points.
     """
 
+    unit: str                   # "in" | "mm"
+
     # positioning / Z (emitted verbatim, see module docstring)
-    safetyheight: float = 0.2
+    safetyheight: float
     stocksurface: float = 0.0
-    targetdepth: float = -0.1
-    stepdown: float = 0.05
-    feedrate: float = 30.0
-    plungerate: float = 10.0
+    targetdepth: float
+    stepdown: float
+    feedrate: float             # per minute
+    plungerate: float           # per minute
     stepover: float = 0.4       # fraction of tool diameter, pocket only
 
-    # geometry (document unit)
-    tooldiameter: float = 0.125
+    # geometry
+    tooldiameter: float
     roughingclearance: float = 0.0
 
     # operation-specific
@@ -56,24 +74,12 @@ class CutParams:
     # values above are the per-toolpath copies and may differ from the tool)
     tool_id: str | None = None
 
+    def __post_init__(self) -> None:
+        profile(self.unit)      # raises ValueError for an unknown unit
+
 
 def default_params(op: str, unit: str, name: str = "") -> CutParams:
-    """AS3 dialog defaults (Main.as menuSelect) in ``unit``."""
-    inch = unit == "in"
-    tool = 0.125 if inch else 5.0
-    return CutParams(
-        safetyheight=0.125 if inch else 15.0,
-        stocksurface=0.0,
-        targetdepth=-0.76 if inch else -10.0,
-        stepdown=0.03125 if inch else 1.5,
-        stepover=0.4,
-        feedrate=30.0 if inch else 1500.0,
-        plungerate=10.0 if inch else 800.0,
-        tooldiameter=tool,
-        roughingclearance=0.0,
-        outside=True,
-        center=True,
-        spacing=tool * 2,
-        dir=1,
-        name=name or op,
-    )
+    """The parameters a new ``op`` toolpath starts with, in ``unit``."""
+    sizes = {k: default(k, unit) for k in ("safetyheight", "targetdepth", "stepdown",
+                                           "feedrate", "plungerate", "tooldiameter")}
+    return CutParams(unit=unit, spacing=sizes["tooldiameter"] * 2, name=name or op, **sizes)

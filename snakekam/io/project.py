@@ -25,7 +25,7 @@ from ..cam.params import CutParams
 from ..geometry.path import Path
 from ..geometry.segments import CircularArc, CubicBezier, Line, QuadBezier
 from ..geometry.vec import Vec2
-from ..units import conversion_factor, convert_params
+from ..units import convert_params
 from .svg_export import (fmt, path_element, svg_header, world_bounds)
 from .svg_import import _convert_shape, parse_svg
 
@@ -220,6 +220,7 @@ def _as3_params(co, native_unit: str, doc_unit: str) -> CutParams:
     ln = 10.0 if metric else 1.0      # cm -> mm for tool dims in metric files
     name = unquote(co.get("name", "")) or "unnamed operation"
     p = CutParams(
+        unit="mm" if metric else "in",
         safetyheight=_num(co, "safetyheight"),
         stocksurface=_num(co, "stocksurface"),
         targetdepth=_num(co, "targetdepth"),
@@ -234,8 +235,7 @@ def _as3_params(co, native_unit: str, doc_unit: str) -> CutParams:
         spacing=_num(co, "spacing") * ln,
         dir=2 if co.get("direction") == "2" else 1,
         name=name)
-    f = conversion_factor("mm" if metric else "in", doc_unit)
-    return convert_params(p, f) if f != 1.0 else p
+    return p if p.unit == doc_unit else convert_params(p, doc_unit)
 
 
 def _strip_metadata(text: str) -> str:
@@ -371,6 +371,7 @@ def _load_own(root, proj, cutobjects, Document, Preferences, TabSpec, import_dpi
         raw = co.get(_MC + "params")
         if raw:
             data = json.loads(raw)
+            data.setdefault("unit", unit)       # files saved before params had a unit
             params = CutParams(**{k: v for k, v in data.items() if k in _PARAM_FIELDS})
         else:
             params = _as3_params(co, co.get("unit"), unit)

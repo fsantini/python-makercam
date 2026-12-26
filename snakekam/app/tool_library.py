@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
+from ..defaults import default
 from ..toolbase import Tool, ToolLibrary, tool_from_params
 from . import icons
 from .widgets import length_spin, percent_spin, rate_spin
@@ -191,10 +192,9 @@ class ToolLibraryDialog(QDialog):
 
     # -- actions ---------------------------------------------------------------------
     def add_tool(self) -> Tool:
-        t = Tool(name="New tool", diameter=3.0 if self.doc_unit == "mm" else 0.125,
-                 unit=self.doc_unit)
-        if self.doc_unit == "in":
-            t.feedrate, t.plungerate, t.stepdown, t.safetyheight = 30, 10, 0.03125, 0.125
+        t = Tool(name="New tool", unit=self.doc_unit,
+                 **{k: default(f"new_tool_{k}", self.doc_unit)
+                    for k in ("diameter", "feedrate", "plungerate", "stepdown", "safetyheight")})
         self.tools.append(t)
         self._reload_list(len(self.tools) - 1)
         return t
@@ -230,7 +230,7 @@ class ToolLibraryDialog(QDialog):
                 (self.toolpaths[0] if self.toolpaths else None)
         if tp is None:
             return None
-        t = tool_from_params(tp.params, self.doc_unit, f"{tp.name} tool")
+        t = tool_from_params(tp.params, f"{tp.name} tool")
         self.tools.append(t)
         self._reload_list(len(self.tools) - 1)
         return t

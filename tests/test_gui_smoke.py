@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from snakekam.cam.params import CutParams  # noqa: E402
+from tests._helpers import cut_params  # noqa: E402
 from snakekam.io import parse_svg  # noqa: E402
 
 SVG_TWO = ('<svg width="144" height="72"><rect x="0" y="0" width="72" height="72"/>'
@@ -31,7 +31,7 @@ def test_load_paths_and_generate(window):
     window.load_paths(parse_svg(SVG_TWO))
     assert len(window.doc.items()) == 2
     pid = window.doc.path_ids()[0]
-    tp = window.doc.generate("profile", CutParams(tooldiameter=0.25), [pid])
+    tp = window.doc.generate("profile", cut_params(tooldiameter=0.25), [pid])
     window.refresh_toolpaths()
     assert tp.result is not None and window.toolpath_panel.list.count() == 1
 
@@ -47,7 +47,7 @@ def test_selection_sync_to_panels(window):
 
 def test_unit_switch_updates_everything(window):
     window.load_paths(parse_svg(SVG_TWO))
-    window.doc.generate("profile", CutParams(tooldiameter=0.25), window.doc.path_ids())
+    window.doc.generate("profile", cut_params(tooldiameter=0.25), window.doc.path_ids())
     window.set_unit("mm")
     assert window.doc.unit == "mm" and window.unit_label.text() == "mm"
     assert window.actions["unit_mm"].isChecked()
@@ -55,7 +55,7 @@ def test_unit_switch_updates_everything(window):
 
 def test_dialog_defaults_adapt_to_unit_change(window):
     assert window._default_params("profile").tooldiameter == pytest.approx(0.125)
-    window._last_params["profile"] = CutParams(tooldiameter=0.125, targetdepth=-0.1, name="p")
+    window._last_params["profile"] = cut_params(tooldiameter=0.125, targetdepth=-0.1, name="p")
     window.set_unit("mm")
     assert window._default_params("profile").tooldiameter == pytest.approx(0.125 * 25.4)
     assert window._default_params("pocket").tooldiameter == pytest.approx(5.0)

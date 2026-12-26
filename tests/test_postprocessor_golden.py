@@ -58,7 +58,7 @@ def test_square_profile_golden():
 
 
 def test_empty_cutlist_returns_none():
-    assert process([], GcodeConfig()) is None
+    assert process([], GcodeConfig("in")) is None
 
 
 def test_to_fixed_uses_as3_half_up_rounding():

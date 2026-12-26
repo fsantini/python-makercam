@@ -5,7 +5,7 @@ import math
 import pytest
 
 from snakekam.geometry import Path, Line, Vec2
-from snakekam.cam.params import CutParams
+from tests._helpers import cut_params
 from snakekam.units import conversion_factor, convert_params, profile as unit_profile
 from snakekam.document import Document
 
@@ -27,8 +27,8 @@ def test_conversion_factor():
 
 
 def test_convert_params_scales_lengths_and_rates_only():
-    p = CutParams(tooldiameter=0.25, targetdepth=-0.1, feedrate=30, stepover=0.4, dir=2)
-    c = convert_params(p, 25.4)
+    p = cut_params(tooldiameter=0.25, targetdepth=-0.1, feedrate=30, stepover=0.4, dir=2)
+    c = convert_params(p, "mm")
     assert c.tooldiameter == pytest.approx(0.25 * 25.4)
     assert c.targetdepth == pytest.approx(-0.1 * 25.4)
     assert c.feedrate == pytest.approx(30 * 25.4)
@@ -63,7 +63,7 @@ def test_generate_for_selection_targets_only_selected():
     a = doc.add_path(_square(0))
     b = doc.add_path(_square(3))
     doc.select(b)
-    tp = doc.generate_for_selection("profile", CutParams(tooldiameter=0.25, name="p"))
+    tp = doc.generate_for_selection("profile", cut_params(tooldiameter=0.25, name="p"))
     assert tp.target_ids == [b]
     assert a not in tp.target_ids
     assert tp.result is not None
@@ -73,7 +73,7 @@ def test_generate_for_selection_targets_only_selected():
 def test_set_unit_rescales_geometry_and_params_and_regenerates():
     doc = Document(unit="in")
     doc.add_path(_square())
-    tp = doc.generate("profile", CutParams(tooldiameter=0.25, targetdepth=-0.1, name="p"),
+    tp = doc.generate("profile", cut_params(tooldiameter=0.25, targetdepth=-0.1, name="p"),
                       doc.path_ids())
     g_in = doc.to_gcode()
     assert "G20 G90 G40" in g_in
@@ -92,8 +92,8 @@ def test_remove_path_cascades_toolpaths():
     doc = Document(unit="in")
     a = doc.add_path(_square(0))
     b = doc.add_path(_square(3))
-    tp_both = doc.generate("profile", CutParams(name="both"), [a, b])
-    tp_only_a = doc.generate("profile", CutParams(name="onlya"), [a])
+    tp_both = doc.generate("profile", cut_params(name="both"), [a, b])
+    tp_only_a = doc.generate("profile", cut_params(name="onlya"), [a])
 
     doc.remove_path(a)
     # tp_only_a had no remaining target -> deleted; tp_both survives with [b]
@@ -106,7 +106,7 @@ def test_remove_path_cascades_toolpaths():
 def test_to_gcode_respects_visibility():
     doc = Document(unit="in")
     doc.add_path(_square())
-    tp = doc.generate("profile", CutParams(tooldiameter=0.25, name="p"), doc.path_ids())
+    tp = doc.generate("profile", cut_params(tooldiameter=0.25, name="p"), doc.path_ids())
     assert doc.to_gcode() is not None
     doc.set_visible(tp, False)
     assert doc.to_gcode() is None
