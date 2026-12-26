@@ -88,10 +88,10 @@ def test_edit_preselects_tool_and_save_as_new(qapp, lib):
 
 def test_shape_dialog_fields_and_paths(qapp):
     d = ShapeDialog("rounded_rectangle", "mm")
-    assert d.values() == pytest.approx({"width": 1.0, "height": 1.0, "radius": 0.2})
+    assert d.values() == pytest.approx({"width": 10.0, "height": 10.0, "radius": 2.0})
     path = d.make_path((10, 10))
     b = path.bounds(0.01)
-    assert (b[0], b[1], b[2], b[3]) == pytest.approx((9.5, 9.5, 10.5, 10.5), abs=1e-6)
+    assert (b[0], b[1], b[2], b[3]) == pytest.approx((5, 5, 15, 15), abs=1e-6)
     s = ShapeDialog("star", "in")
     assert s.values() == {"points": 6, "radius": 1.0, "pointiness": 50.0}
     assert s.make_path((0, 0)).closed
@@ -100,7 +100,7 @@ def test_shape_dialog_fields_and_paths(qapp):
 
 def test_tabs_dialog_defaults(qapp):
     assert TabsDialog("in").values() == (5.0, 0.25, 0.25)
-    assert TabsDialog("mm").values() == (15.0, 0.5, 0.5)
+    assert TabsDialog("mm").values() == (100.0, 5.0, 2.0)
 
 
 def test_batch_dialog_only_ticked(qapp):

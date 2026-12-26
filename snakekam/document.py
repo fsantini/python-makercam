@@ -22,6 +22,7 @@ It centralizes the tricky invariants:
 from __future__ import annotations
 
 import copy
+import math
 from dataclasses import dataclass, field, replace as dc_replace
 
 from .geometry.path import Path
@@ -61,13 +62,30 @@ class TabSpec:
     """A holding tab on one loop of a profile toolpath (port of Tab.as).
 
     ``location`` is the arc-length distance along the loop where the tab
-    starts; ``width`` is measured along the loop; ``height`` is how far the
-    tab rises above ``targetdepth``.
+    starts; ``width`` is the tool travel along the loop, which leaves ``width``
+    minus one tool diameter of material; ``height`` is how far the tab rises
+    above ``targetdepth``.
     """
 
     location: float
     width: float
     height: float
+
+
+def merge_tabs(specs, length: float) -> list[TabSpec]:
+    """Merge overlapping tabs (CutPath.tabUp) and clamp to the loop."""
+    out: list[TabSpec] = []
+    for s in sorted(specs, key=lambda s: s.location):
+        w = min(s.width, length)
+        loc = max(0.0, min(length - w, s.location))
+        if out and loc <= out[-1].location + out[-1].width:
+            last = out[-1]
+            end = max(last.location + last.width, loc + w)
+            out[-1] = TabSpec(last.location, min(end - last.location, length),
+                              max(last.height, s.height))
+        else:
+            out.append(TabSpec(loc, w, s.height))
+    return out
 
 
 @dataclass
@@ -549,7 +567,9 @@ class Document:
         if op is not None:
             tp.op = op
         if params is not None:
+            old_diameter = tp.params.tooldiameter
             tp.params = params
+            self._keep_tab_material(tp, old_diameter)
             tp.name = params.name or tp.op
         if target_ids is not None:
             tp.target_ids = list(target_ids)
@@ -564,7 +584,9 @@ class Document:
         self.checkpoint("Batch edit")
         for tp in tps:
             valid = {k: v for k, v in fields.items() if hasattr(tp.params, k)}
+            old_diameter = tp.params.tooldiameter
             tp.params = dc_replace(tp.params, **valid)
+            self._keep_tab_material(tp, old_diameter)
             self.regenerate(tp)
         self.modified = True
 
@@ -615,11 +637,17 @@ class Document:
         tp.tabs = kept
 
     def add_tabs(self, tps, spacing: float, width: float, height: float) -> int:
-        """Evenly space tabs along every loop of the given profile toolpaths.
+        """Space tabs along every loop of the given profile toolpaths.
 
-        Port of ``CutPath.addTabs``: ``floor(length/spacing)`` tabs at
-        ``i*spacing``, skipping any that would overrun the loop.  Returns the
-        number of tabs added.
+        ``width`` is the material left standing.  The cutter also clears its
+        radius at both ends of a tab, so the stored :class:`TabSpec` (tool
+        travel) is one tool diameter wider.
+
+        Places ``floor(length/spacing)`` tabs at ``i*spacing`` (as the original
+        ``CutPath.addTabs``), but at least two per loop, evenly spread, and
+        never so close that nothing is cut between them.  Loops too short for
+        two get one, or none if even that would leave no cut.  Overlaps with
+        existing tabs are merged.  Returns the number of tabs added.
         """
         from .cam.tabs import loop_length
         tps = [tp for tp in tps if tp.op == "profile" and tp.result is not None]
@@ -628,17 +656,33 @@ class Document:
         self.checkpoint("Add tabs")
         count = 0
         for tp in tps:
+            diameter = tp.params.tooldiameter
+            travel = width + diameter
+            pitch = max(spacing, travel + diameter)     # leaves a cut between tabs
             for idx, loop in enumerate(tp.result.rootpath.get_children()):
                 length = loop_length(loop)
-                specs = tp.tabs.setdefault(idx, [])
-                for i in range(int(length // spacing)):
-                    if i * spacing + width > length:
-                        break
-                    specs.append(TabSpec(i * spacing, width, height))
-                    count += 1
+                n, step = int(length // pitch), pitch
+                if n < 2:
+                    n = min(2, int(length // (travel + diameter)))
+                    step = length / max(n, 1)
+                if n == 0:
+                    continue
+                new = [TabSpec(i * step, travel, height) for i in range(n)]
+                tp.tabs[idx] = merge_tabs(tp.tabs.get(idx, []) + new, length)
+                count += n
             self._apply_tabs(tp)
         self.modified = True
         return count
+
+    @staticmethod
+    def _keep_tab_material(tp: Toolpath, old_diameter: float) -> None:
+        """After a tool change, resize tabs so the material they leave is unchanged."""
+        delta = tp.params.tooldiameter - old_diameter
+        if delta:
+            tp.tabs = {i: merge_tabs([TabSpec(max(0.0, s.location - delta / 2),
+                                              s.width + delta, s.height)
+                                      for s in specs if s.width + delta > 0], math.inf)
+                       for i, specs in tp.tabs.items()}
 
     def set_tabs(self, tp: Toolpath, loop_index: int, specs: list[TabSpec],
                  record: bool = True) -> None:

@@ -94,7 +94,9 @@ class ShapeDialog(FormDialog):
         super().__init__(f"Insert {SHAPE_TITLES[kind].lower()}", parent)
         self.kind = kind
         self.unit = unit
-        L = lambda v: length_spin(unit, v, 0.0001, 100000.0)  # noqa: E731
+        # AS3 defaults, which are inches or (metric) centimetres
+        k = 10.0 if unit == "mm" else 1.0
+        L = lambda v: length_spin(unit, v * k, 0.0001, 100000.0)  # noqa: E731
         self.f: dict[str, QWidget] = {}
         if kind == "circle":
             self.f["diameter"] = self.row("Diameter", L(1.0))
@@ -180,9 +182,11 @@ class TabsDialog(FormDialog):
     def __init__(self, unit: str, parent=None):
         super().__init__("Add tabs", parent)
         inch = unit == "in"
-        self.spacing = self.row("Tab spacing", length_spin(unit, 5.0 if inch else 15.0, 0.0001, 100000))
-        self.width = self.row("Tab width", length_spin(unit, 0.25 if inch else 0.5, 0.0001, 100000))
-        self.height = self.row("Tab height", length_spin(unit, 0.25 if inch else 0.5, 0.0001, 100000))
+        self.spacing = self.row("Tab spacing", length_spin(unit, 5.0 if inch else 100.0, 0.0001, 100000))
+        self.width = self.row("Tab width", length_spin(unit, 0.25 if inch else 5.0, 0.0001, 100000))
+        self.height = self.row("Tab height", length_spin(unit, 0.25 if inch else 2.0, 0.0001, 100000))
+        self.hint("Width is the material left standing; the tool diameter is added "
+                  "automatically. Each outline gets at least two tabs if they fit.")
 
     def values(self) -> tuple[float, float, float]:
         return self.spacing.value(), self.width.value(), self.height.value()

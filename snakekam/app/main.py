@@ -992,8 +992,14 @@ class MainWindow(QMainWindow):
             return
         spacing, width, height = dlg.values()
         with self._busy():
-            self.doc.add_tabs(tps, spacing, width, height)
+            count = self.doc.add_tabs(tps, spacing, width, height)
         self.refresh_toolpaths()
+        bare = sum(len(tp.result.rootpath.get_children()) - len(tp.tabs) for tp in tps)
+        if bare:
+            self._error(f"{bare} outline(s) are too short for tabs of this width, so nothing "
+                        "holds those parts. Try a smaller width.", "Add tabs")
+        else:
+            self._info(f"Added {count} tab(s)")
 
     def _tab_candidates(self) -> list:
         ok = [tp for tp in self.doc.toolpaths if tp.op == "profile"

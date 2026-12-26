@@ -174,14 +174,14 @@ Zoom in (`+`), zoom out (`-`), fit everything in the window (`0`).
 its size (in the document unit) and is placed in the middle of the visible
 canvas, already selected.
 
-| Shape | Parameters (default) |
+| Shape | Parameters (default in mm; in inches, sizes are a tenth of these numbers) |
 |---|---|
-| Circle | Diameter (1) |
-| Ellipse | Width, height (1 × 1) |
-| Rectangle | Width, height (1 × 1) |
-| Rounded rectangle | Width, height, corner radius (1 × 1, 0.2) |
-| Polygon | Number of sides, radius (6, 1) |
-| Star | Number of points, radius, pointiness % (6, 1, 50) |
+| Circle | Diameter (10) |
+| Ellipse | Width, height (10 × 10) |
+| Rectangle | Width, height (10 × 10) |
+| Rounded rectangle | Width, height, corner radius (10 × 10, 2) |
+| Polygon | Number of sides, radius (6, 10) |
+| Star | Number of points, radius, pointiness % (6, 10, 50) |
 
 ## 8. Editing paths
 
@@ -265,13 +265,21 @@ smoother motion). This can be turned off in [Preferences](#16-preferences).
 Tabs are small bridges left uncut on a profile so the part stays attached to
 the stock on the final passes.
 
-- **Add tabs…** (command bar or CAM menu): spaces tabs evenly along every loop
-  of the selected profile toolpaths (all profiles if none is selected). Choose
-  the **spacing** between tabs, the tab **width** along the cut, and the tab
-  **height** above the final depth. Defaults: 5" / 0.25" / 0.25", or
-  15 / 0.5 / 0.5 mm.
+- **Add tabs…** (command bar or CAM menu): places tabs along every outline of
+  the selected profile toolpaths (all profiles if none is selected). Choose the
+  **spacing** between tabs, the **width** of material each tab leaves, and the
+  tab **height** above the final depth. Defaults: 100 / 5 / 2 mm, or
+  5" / 0.25" / 0.25".
+  - The tool diameter is added to the width automatically, so on screen a tab is
+    drawn longer than the width you enter. If you change the tool later, the
+    tabs are resized to leave the same material.
+  - Every outline gets at least two tabs, even if it is shorter than the
+    spacing. A very small one gets a single tab; if none fits, you are warned.
+  - Tabs are added to the ones already there. To start over, use *Remove tabs*
+    first.
 - **Tabs tool** (`T`): drag a tab along its cut to move it; click a profile
-  line to add a tab there; click a tab and press **Delete** to remove it.
+  line to add a tab there (the same size as the existing tabs, or two tool
+  diameters long if there are none); click a tab and press **Delete** to remove it.
   Overlapping tabs are merged.
 - **Remove tabs** (CAM menu) clears all tabs from the selected profiles.
 

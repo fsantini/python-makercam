@@ -1,6 +1,8 @@
 import math
 import re
 
+import pytest
+
 from snakekam.cam import CutParams, profile
 from snakekam.cam.loops import Loop, Tab
 from snakekam.cam.params import GcodeConfig
@@ -70,3 +72,73 @@ def test_profile_gcode_tab_z_moves():
     # pass -0.1 is above the tab top (no raise); -0.2 and -0.3 raise to -0.15 and back
     assert zs == ["G1 Z-0.1 F5", "G1 Z-0.2 F5", "G1 Z-0.15 F5", "G1 Z-0.2 F5",
                   "G1 Z-0.3 F5", "G1 Z-0.15 F5", "G1 Z-0.3 F5"]
+
+
+# -- Document.add_tabs: the material really left ------------------------------
+
+def _profiled(size, tool=5.0, unit="mm"):
+    from snakekam.cam.params import default_params
+    from snakekam.document import Document
+    from snakekam.geometry import shapes
+    from dataclasses import replace
+    doc = Document(unit=unit)
+    ids = doc.add_paths([shapes.rectangle(size, size)])
+    return doc, doc.generate("profile", replace(default_params("profile", unit),
+                                                tooldiameter=tool), ids)
+
+
+def _bridges(doc, tp):
+    """Lengths of the cut line the tool leaves standing at full depth."""
+    from shapely.geometry import LineString
+    from shapely.ops import linemerge, unary_union
+    from snakekam.postprocess import parse_moves
+    flat = [m for m in parse_moves(doc.to_gcode([tp])).moves
+            if m.kind != "rapid" and m.start[2] == m.end[2] and m.start[:2] != m.end[:2]]
+    line = unary_union([LineString([m.start[:2], m.end[:2]]) for m in flat])
+    deep = unary_union([LineString([m.start[:2], m.end[:2]]) for m in flat
+                        if m.end[2] == tp.params.targetdepth])
+    left = line.difference(deep.buffer(tp.params.tooldiameter / 2, 64))
+    left = linemerge(left) if left.geom_type == "MultiLineString" else left
+    return sorted(round(g.length, 2) for g in getattr(left, "geoms", [left]) if g.length > 0.5)
+
+
+def test_default_tabs_leave_the_requested_material():
+    doc, tp = _profiled(100)
+    assert doc.add_tabs([tp], 100, 5, 2) == 4
+    bridges = _bridges(doc, tp)
+    assert len(bridges) == 4 and min(bridges) >= 4.0 and max(bridges) == 5.0
+
+
+def test_changing_the_tool_keeps_the_material():
+    from dataclasses import replace
+    doc, tp = _profiled(100)
+    doc.add_tabs([tp], 100, 5, 2)
+    doc.update_toolpath(tp, params=replace(tp.params, tooldiameter=8.0))
+    assert [s.width for s in tp.tabs[0]] == [13] * 4
+    doc.batch_update([tp], tooldiameter=3.0)
+    assert [s.width for s in tp.tabs[0]] == [8] * 4
+
+
+def test_small_outlines_get_two_tabs_one_or_none():
+    for size, width, expected in ((15, 5, 2), (1.5, 5, 1), (1.5, 20, 0)):
+        doc, tp = _profiled(size)
+        assert doc.add_tabs([tp], 100, width, 2) == expected, size
+        assert len(tp.tabs.get(0, [])) == expected
+    doc, tp = _profiled(15)
+    doc.add_tabs([tp], 100, 5, 2)
+    a, b = tp.tabs[0]
+    from snakekam.cam.tabs import loop_length
+    assert b.location - a.location == pytest.approx(
+        loop_length(tp.result.rootpath.get_children()[0]) / 2)
+
+
+def test_adding_twice_merges_and_close_spacing_still_cuts():
+    doc, tp = _profiled(100)
+    doc.add_tabs([tp], 100, 5, 2)
+    before = [(s.location, s.width) for s in tp.tabs[0]]
+    doc.add_tabs([tp], 100, 5, 2)
+    assert [(s.location, s.width) for s in tp.tabs[0]] == before
+    doc.clear_tabs([tp])
+    doc.add_tabs([tp], 1, 5, 2)
+    gaps = [b.location - a.location - a.width for a, b in zip(tp.tabs[0], tp.tabs[0][1:])]
+    assert min(gaps) == pytest.approx(5)

@@ -150,7 +150,8 @@ diameter map numbered as the post-processor does).
   `result.rootpath.get_children()` and `location` is arc length from the
   loop start. `_apply_tabs` turns them into `cam.loops.Tab`s on the loops;
   `postprocess.gcode._process_tabs` splits segments at tab boundaries.
-  API: `add_tabs(tps, spacing, width, height)`, `set_tabs(tp, idx, specs)`,
+  `TabSpec.width` is tool travel: the material left is one tool diameter less.
+  API: `add_tabs(tps, spacing, width, height)` (here `width` is the material left), `set_tabs(tp, idx, specs)`,
   `clear_tabs(tps)`.
 - **Preferences** (`Document.prefs`): `import_dpi`, `tolerance`/`precision`
   (None = unit default; read the effective values via `doc.tolerance` /

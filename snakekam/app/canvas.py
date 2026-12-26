@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (QGraphicsItem,
                                QGraphicsPathItem, QGraphicsPixmapItem,
                                QGraphicsRectItem, QGraphicsScene, QGraphicsView)
 
-from ..document import TabSpec
+from ..document import TabSpec, merge_tabs
 from ..geometry import nodes as gnodes
 from ..geometry.path import Path
 from ..geometry.pen import PenBuilder
@@ -1357,7 +1357,7 @@ class SnakeKamCanvas(QGraphicsView):
             length = loop_length(loop)
             width = min(width, length)
             loc = max(0.0, min(length - width, s - width / 2.0))
-            specs = self._merge_tabs(list(tp.tabs.get(idx, [])) + [TabSpec(loc, width, height)],
+            specs = merge_tabs(list(tp.tabs.get(idx, [])) + [TabSpec(loc, width, height)],
                                      length)
             self.doc.set_tabs(tp, idx, specs)          # one undo step
             k = min(specs, key=lambda sp: abs(sp.location + sp.width / 2 - (loc + width / 2)))
@@ -1406,29 +1406,13 @@ class SnakeKamCanvas(QGraphicsView):
         tp, specs, k = found
         loop = tp.result.rootpath.get_children()[d["idx"]]
         cur = specs[k]
-        merged = self._merge_tabs(specs, loop_length(loop))
+        merged = merge_tabs(specs, loop_length(loop))
         self.doc.set_tabs(tp, d["idx"], merged, record=False)
         mid = cur.location + cur.width / 2
         best = min(merged, key=lambda s: abs(s.location + s.width / 2 - mid))
         self._tab_sel = (tp.id, d["idx"], best.location)
         self._refresh_tab_graphics()
         self.documentEdited.emit("Edit tabs")
-
-    @staticmethod
-    def _merge_tabs(specs, length: float):
-        """Merge overlapping tabs (CutPath.tabUp) and clamp to the loop."""
-        out: list[TabSpec] = []
-        for s in sorted(specs, key=lambda s: s.location):
-            w = min(s.width, length)
-            loc = max(0.0, min(length - w, s.location))
-            if out and loc <= out[-1].location + out[-1].width:
-                last = out[-1]
-                end = max(last.location + last.width, loc + w)
-                out[-1] = TabSpec(last.location, min(end - last.location, length),
-                                  max(last.height, s.height))
-            else:
-                out.append(TabSpec(loc, w, s.height))
-        return out
 
     def _tab_delete(self) -> None:
         found = self._find_tab(self._tab_sel)

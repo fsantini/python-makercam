@@ -295,6 +295,26 @@ def test_tabs_batch_recalc(window, accept_dialogs, messages):
     assert tp.params.tooldiameter == d
 
 
+@pytest.mark.parametrize("unit, size", [("mm", 100.0), ("in", 4.0)])
+def test_default_tabs_hold_the_part(window, accept_dialogs, messages, unit, size):
+    window.set_unit(unit)
+    add_square(window, size=size)
+    tp = window.run_cam_op("profile")
+    window.add_tabs_dialog()
+    left = [t.width - tp.params.tooldiameter for t in tp.tabs[0]]
+    assert len(left) >= 2 and left == pytest.approx([5.0 if unit == "mm" else 0.25] * len(left))
+    assert not messages
+
+
+def test_tabs_that_do_not_fit_are_reported(window, accept_dialogs, messages, monkeypatch):
+    from snakekam.app.dialogs import TabsDialog
+    monkeypatch.setattr(TabsDialog, "values", lambda self: (5.0, 50.0, 0.1))
+    add_square(window)
+    window.run_cam_op("profile")
+    window.add_tabs_dialog()
+    assert "too short" in messages[-1][2]
+
+
 def test_batch_applies_only_ticked_fields(window, monkeypatch):
     add_square(window)
     tp = window.run_cam_op.__self__.doc  # noqa: F841 (keep window used)
